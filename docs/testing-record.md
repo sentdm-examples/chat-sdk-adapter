@@ -25,6 +25,8 @@ What ran, when, and with what result. Counts are what the runners printed.
 | 2026-12-23 | `E2E_GROUP=engines`, WebKit and WebKit with an iPhone 13 profile | 5 passed on each. Firefox does not launch on the maintainer's Mac, and runs in CI |
 | 2026-12-23 | The live harness `t13live.mjs` offline selftest | 64 checks passed. They cover one recipient, the send cap, the profile header only for the chosen profile, no other writes, the tap, the lock file and the redaction |
 | 2026-12-23 | The live harness against the offline mock (`--dry-run --local`), headless and with windows | 45 passed, 0 failed, 11 printed `DRY` because only real Sent can answer them, 1 skipped (the template phase, because the window was open). Phase e alone: 13 passed, 5 `DRY`. The harness found one defect, a message history listed out of arrival order, which is fixed |
+| 2026-12-23 | The live harness `t13live.mjs --dry-run --headless --fast` against the pushed branch (it clones the branch head, 20837f8 at the time) | 45 passed, 0 failed, 11 `DRY`, 1 skipped, as against the working tree |
+| 2026-12-23 | CI on the pull request, head 12fb07f | `build`, `e2e (chrome)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL`, `analyze` and `Dependency review` passed. Chrome: 31 passed. Firefox, WebKit and WebKit with an iPhone 13 profile: 5 passed on each, no retries. Code scanning: 0 open alerts. An earlier head failed three jobs, on the README count step, the Docker build order and one CodeQL alert (a quadratic pattern in the text parser), all fixed |
 
 ## What the browser tests assert
 
