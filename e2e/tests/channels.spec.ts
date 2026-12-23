@@ -35,7 +35,7 @@ test.describe('SMS and WhatsApp', () => {
     const answer = await page.request.post('/api/send', { data: { threadId, text: 'Your order shipped', idempotencyKey: 'e2e-ship-1' } });
     expect((await answer.json()).ok).toBe(true);
     await expect(demo.bot).toHaveCount(2);
-    await expect(demo.bot.nth(1)).toContainText('following up on your request');
+    await expect(demo.bot.nth(1)).toContainText('following up on your message');
     await expect(demo.bot.nth(1)).toContainText('Bot, template support_follow_up');
     await expect(page.getByTestId('log')).toContainText('The window is closed, so the template support_follow_up was sent');
   });

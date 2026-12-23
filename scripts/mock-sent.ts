@@ -163,7 +163,7 @@ export function createMock(options: MockOptions): MockSent {
   const idempotent = new Map<string, unknown>();
   const faults: { status: number; times: number; retryAfterSeconds: number | null; path: string | null }[] = [];
   const templates = [
-    { id: '6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f', name: 'support_follow_up', variables: ['customer_name', 'business_name'], body: 'Hi {customer_name}, this is {business_name} following up on your request. Reply here and we will help.' },
+    { id: '6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f', name: 'support_follow_up', variables: ['customer_name', 'business_name'], body: 'Hi {customer_name}, this is {business_name}. We are following up on your message. Reply here and a person will answer.' },
   ];
   let chain: Promise<void> = Promise.resolve();
   let pending = 0;

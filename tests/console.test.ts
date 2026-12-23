@@ -99,7 +99,7 @@ describe('the demo console', () => {
       await settle(app);
       const state = (await call('/api/state')) as State;
       assert.ok(state.log.some((entry) => entry.kind === 'template' && /support_follow_up/.test(entry.text)));
-      assert.match(state.threads[0]?.messages.at(-1)?.text ?? '', /following up on your request/);
+      assert.match(state.threads[0]?.messages.at(-1)?.text ?? '', /following up on your message/);
     });
   });
 

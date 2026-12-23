@@ -337,7 +337,7 @@ describe('the WhatsApp 24 hour window', () => {
         const sent = await rig.adapter.postMessage(WA, 'Your order shipped', { idempotencyKey: 'ship-1' });
         const message = outbound(rig).at(-1);
         assert.equal(message?.template_name, 'support_follow_up');
-        assert.equal(message?.message_body.content, 'Hi Customer 12125550142, this is Juniper following up on your request. Reply here and we will help.');
+        assert.equal(message?.message_body.content, 'Hi Customer 12125550142, this is Juniper. We are following up on your message. Reply here and a person will answer.');
         assert.equal(sent.raw.kind === 'send' && sent.raw.template?.name, 'support_follow_up');
         assert.equal(posts(rig).at(-1)?.idempotencyKey, 'ship-1');
       },
@@ -375,7 +375,7 @@ describe('templates', () => {
       assert.deepEqual(body.template, { name: 'support_follow_up', parameters: args.parameters });
       assert.deepEqual(body.channel, ['whatsapp']);
       assert.equal(body.text, undefined);
-      assert.equal(outbound(rig).at(-1)?.message_body.content, 'Hi Maya, this is Juniper Home Services following up on your request. Reply here and we will help.');
+      assert.equal(outbound(rig).at(-1)?.message_body.content, 'Hi Maya, this is Juniper Home Services. We are following up on your message. Reply here and a person will answer.');
       assert.equal(result.raw.kind === 'send' && result.raw.template?.name, 'support_follow_up');
     }));
 
