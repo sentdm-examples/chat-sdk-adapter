@@ -3,8 +3,8 @@ import { chromium, type Page } from '@playwright/test';
 import { startDemo } from './support/demo-server';
 
 // npm run demo:screenshots (tsx e2e/screenshots.ts) writes docs/screenshots/*.png from the presentation view of the console (?view=present), with its
-// fictional data. The customer is a person on the page and the mock of Sent stands in for Sent. Every desktop image is the 1280 by 800 viewport and the
-// phone image is the 390 by 844 viewport, never a full page, so the images in the README grid have one size.
+// fictional data. The customer is a person on the page and the mock of Sent stands in for Sent. Every image is the 1280 by 800 viewport and
+// never a full page, so the images in the README grid have one size.
 const PORT = 3411;
 const OUT = new URL('../docs/screenshots/', import.meta.url).pathname;
 
@@ -61,7 +61,6 @@ async function main() {
     await page.getByTestId('opted-out').filter({ hasText: 'Yes' }).waitFor();
     await settle();
     await shot('opted-out');
-    await phone(page);
   } finally {
     await browser.close();
     stop();
@@ -74,18 +73,6 @@ async function currentThread(page: Page): Promise<string> {
   const thread = data.threads.find((t) => t.channel === 'whatsapp');
   if (!thread) throw new Error('No WhatsApp thread.');
   return thread.threadId;
-}
-
-async function phone(page: Page) {
-  await page.setViewportSize({ width: 390, height: 844 });
-  // The conversation is the telling part of the page, so the card is scrolled to the top of the 390 by 844 viewport.
-  await page.getByRole('heading', { name: 'Conversation' }).evaluate((el) => {
-    const card = el.closest('section') ?? el;
-    for (const box of card.querySelectorAll<HTMLElement>('*')) if (box.scrollHeight > box.clientHeight + 8 && getComputedStyle(box).overflowY !== 'visible') box.scrollTop = box.scrollHeight;
-    const top = card.getBoundingClientRect().top + window.scrollY - 12;
-    window.scrollTo(0, top);
-  });
-  await page.screenshot({ path: `${OUT}phone.png` });
 }
 
 await main();
