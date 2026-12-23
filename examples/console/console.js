@@ -94,7 +94,7 @@ function renderFacts(thread, data) {
   }
   addFact(list, 'Thread', thread.threadId, 'mono', 'thread-id');
   addFact(list, 'Channel', thread.channel === 'whatsapp' ? 'WhatsApp' : 'SMS', '', 'channel');
-  addFact(list, 'Account', thread.profileId ? 'Sender profile' : 'Organization', '', 'account');
+  addFact(list, 'Account', thread.profileId ? `Sender profile ${thread.profileId.slice(0, 8)}` : 'Organization', '', 'account');
   addFact(list, 'Opted out', thread.optedOut ? `Yes, since ${hhmmss(Date.parse(thread.optedOutAt))} UTC` : 'No', '', 'opted-out');
   addFact(list, 'WhatsApp window', windowText(thread.window, data.now), '', 'window');
   addFact(list, 'Last text from them', thread.lastInboundAt ? `${hhmmss(Date.parse(thread.lastInboundAt))} UTC` : 'None seen', '', 'last-inbound');

@@ -5,7 +5,7 @@ test.describe('SMS and WhatsApp', () => {
     await demo.text('What are your hours?', 'WhatsApp');
     await expect(demo.bot).toHaveCount(1);
     await expect(demo.page.getByTestId('channel')).toHaveText('WhatsApp');
-    await expect(demo.page.getByTestId('account')).toHaveText('Sender profile');
+    await expect(demo.page.getByTestId('account')).toHaveText(/^Sender profile 5b7e9c21$/);
     await expect(demo.page.getByTestId('thread-id')).toHaveText(/^sent:whatsapp:12125550142:[0-9a-f-]{36}$/);
     await expect(demo.page.getByTestId('window')).toHaveText(/^Open for 23 h 5\d min$|^Open for 24 h 0 min$/);
   });
