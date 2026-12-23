@@ -101,20 +101,13 @@ A person texts a number of your Sent account. Sent posts a signed `message.recei
 
 ## Screenshots
 
-From `npm run demo` in the presentation view, with its fictional data. Sent is simulated by the local mock.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/conversation-sms.png" alt="The console after two questions on SMS: the customer asks for the hours and the price, and the bot answers each with a delivered status"></td>
-    <td width="50%"><img src="docs/screenshots/whatsapp-template.png" alt="A WhatsApp thread with the window closed: the greeting, and then the approved template support_follow_up as the reply"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/opted-out.png" alt="A booking question answered, then the customer's STOP, and the thread card showing Opted out: Yes"></td>
-    <td width="50%"><img src="docs/screenshots/whatsapp-open.png" alt="A WhatsApp thread right after the customer's first text: the bot's greeting with a delivered status, and the thread card showing the 24 hour window open with a countdown"></td>
-  </tr>
+<table width="100%">
+  <tr><td width="50%"><img src="docs/screenshots/conversation-sms.png" alt="The console after two questions on SMS: the customer asks for the hours and the price, and the bot answers each with a delivered status" width="100%"><br><sub>The customer asks for the hours and the price. Each bot answer carries a delivered status.</sub></td><td width="50%"><img src="docs/screenshots/whatsapp-open.png" alt="A WhatsApp thread right after the customer's first text: the bot's greeting with a delivered status, and the thread card showing the 24 hour window open with a countdown" width="100%"><br><sub>WhatsApp is a thread of its own. The thread card shows the 24 hour window open, with a countdown.</sub></td></tr>
+  <tr><td width="50%"><img src="docs/screenshots/whatsapp-template.png" alt="A WhatsApp thread with the window closed: the greeting, and then the approved template support_follow_up as the reply" width="100%"><br><sub>The window has closed. The reply goes out as the approved template, and the card shows the window closed.</sub></td><td width="50%"><img src="docs/screenshots/opted-out.png" alt="A booking question answered, then the customer's STOP, and the thread card showing Opted out: Yes" width="100%"><br><sub>The customer texts STOP. The bot says nothing more, and the thread card reads Opted out: Yes.</sub></td></tr>
+  <tr><td colspan="2" align="center"><img src="docs/screenshots/phone.png" alt="The console on a 390 pixel wide phone screen: the conversation, the customer's STOP, and the thread card showing Opted out: Yes" width="260"><br><sub>The same page on a 390 pixel wide phone: the conversation and the thread card stack in one column.</sub></td></tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/phone.png" alt="The console on a 390 pixel wide phone screen: the conversation, the customer's STOP, and the thread card showing Opted out: Yes" width="260"></p>
+The screenshots are from `npm run demo`, so they show the local stand in for Sent and a fictional customer, not a real Sent account. Each desktop image is a 1280 by 800 view and the phone image is 390 by 844.
 
 ## Configuration
 
