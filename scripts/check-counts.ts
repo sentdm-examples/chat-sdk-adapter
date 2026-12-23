@@ -44,7 +44,7 @@ function check(what: string, actual: number, expected: number): void {
 
 if (!file) throw new Error('Usage: check-counts.ts unit|e2e|smoke <file>');
 if (kind === 'unit') {
-  const match = /^ℹ tests (\d+)$/m.exec(readFileSync(file, 'utf8'));
+  const match = /^(?:ℹ |# )tests (\d+)$/m.exec(readFileSync(file, 'utf8'));
   if (!match) throw new Error('No "ℹ tests N" line in the log');
   check('unit and integration tests', Number(match[1]), claimed(/`npm test`: (\d+) unit/));
 } else if (kind === 'e2e') {

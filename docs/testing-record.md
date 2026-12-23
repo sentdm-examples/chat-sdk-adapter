@@ -20,7 +20,7 @@ What ran, when, and with what result. Counts are what the runners printed.
 
 | Date | Run | Result |
 | --- | --- | --- |
-| 2026-12-23 | `npm test` locally | 435 tests passed, 0 failed, 0 skipped |
+| 2026-12-23 | `npm test` locally | 436 tests passed, 0 failed, 0 skipped |
 | 2026-12-23 | `npm run e2e` locally, Chrome, no retries: 29 at desktop width, 2 at 390 by 844 with touch | 31 passed, 0 failed |
 | 2026-12-23 | `E2E_GROUP=engines`, WebKit and WebKit with an iPhone 13 profile | 5 passed on each. Firefox does not launch on the maintainer's Mac, and runs in CI |
 | 2026-12-23 | The live harness `t13live.mjs` offline selftest | 64 checks passed. They cover one recipient, the send cap, the profile header only for the chosen profile, no other writes, the tap, the lock file and the redaction |

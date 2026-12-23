@@ -57,6 +57,13 @@ describe('text that arrives from a contact', () => {
     assert.equal(parsed.text, 'see https://example.com/a?b=1 now');
   });
 
+  test('a text of ten thousand line breaks is read at once', () => {
+    const started = Date.now();
+    const parsed = sms.parseIncoming(`a${'\n'.repeat(10_000)}b`);
+    assert.ok(Date.now() - started < 500);
+    assert.equal(parsed.formatted.children.length, 2);
+  });
+
   test('an empty text is an empty message', () => {
     assert.equal(sms.parseIncoming('').text, '');
   });

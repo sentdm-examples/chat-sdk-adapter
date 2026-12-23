@@ -5,7 +5,7 @@ ENV NODE_ENV=production \
     PORT=3000
 COPY package.json package-lock.json ./
 # The examples run with tsx, which is a development dependency, so everything is installed.
-RUN npm ci --include=dev
+RUN npm ci --include=dev --ignore-scripts
 COPY . .
 # A checkout can hold files that only their owner may read (mode 600), and COPY keeps modes. The app runs as the node user.
 RUN chmod -R a+rX /app

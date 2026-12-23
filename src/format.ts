@@ -41,8 +41,14 @@ export class SentFormatConverter extends BaseFormatConverter {
   }
 
   toAst(platformText: string): Root {
-    const blocks = platformText.split(/\n{2,}/).map((block) => block.replace(/\n+$/, ''));
-    return root(blocks.filter((block) => block.length > 0).map((block) => paragraph(splitLinks(block))));
+    // Blocks are runs of lines between blank lines. A line walk is linear, where a pattern for runs of line breaks is not.
+    const blocks: string[][] = [[]];
+    for (const line of platformText.split('\n')) {
+      if (line.trim() === '') {
+        if (blocks.at(-1)?.length) blocks.push([]);
+      } else blocks.at(-1)?.push(line);
+    }
+    return root(blocks.filter((lines) => lines.length > 0).map((lines) => paragraph(splitLinks(lines.join('\n')))));
   }
 
   fromAst(ast: Root): string {
