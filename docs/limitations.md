@@ -16,5 +16,4 @@ What the adapter does not do. It is written for someone deciding what to add bef
 - A read of one record and its write are done under a lock of the state adapter. The lock is as strong as the state adapter's: the memory state locks inside one process only.
 - The memory state forgets everything when the process stops. The window is read again from Sent's history, and consent is learned again from the next event.
 - The console has no sign in, and it is meant for localhost.
-- The offline mock posts each event once and does not retry, and it does not model prices, segments or carriers.
 - The package is written for `chat` 4.49 or newer in the 4.x line, as published on npm.
