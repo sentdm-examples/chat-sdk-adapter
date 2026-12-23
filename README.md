@@ -44,7 +44,12 @@ A person texts a number of your Sent account. Sent posts a signed `message.recei
 
 ## How it works
 
-<p align="center"><img src="docs/flow.svg" alt="A contact texts Sent, Sent posts a signed webhook to the adapter, the adapter verifies it and hands the message to the bot, the bot replies through the adapter, which sends it to Sent with an idempotency key, and Sent reports each status as a webhook" width="100%"></p>
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/flow-narrow.svg">
+    <img src="docs/flow.svg" alt="A contact texts, Sent signs the webhook, the adapter checks it, the bot answers, the adapter replies, and Sent delivers the reply and reports the status" width="100%">
+  </picture>
+</p>
 
 1. `handleWebhook` verifies the signature over the raw bytes and the five minute window, then claims the event with a key built from the signed body, so a retry is a no-op.
 2. A text becomes a `Message` in the thread of its number and channel. WhatsApp texts of a sender profile arrive through an inheritable webhook, and the thread id carries the profile.
@@ -111,14 +116,16 @@ From `npm run demo`, with its fictional data. Sent is simulated by the mock.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/conversation-sms.png" alt="The console after two questions on SMS: the bot's answers with their status chips, the long answer in two texts, and the thread state beside the adapter log"></td>
-    <td width="50%"><img src="docs/screenshots/whatsapp-template.png" alt="A WhatsApp thread of a sender profile: the greeting, and after 25 hours the approved template support_follow_up with the window shown as closed"></td>
+    <td width="50%"><img src="docs/screenshots/conversation-sms.png" alt="The console after two questions on SMS: the bot's answers with their status chips and the long answer in two texts"></td>
+    <td width="50%"><img src="docs/screenshots/whatsapp-template.png" alt="A WhatsApp thread of a sender profile: the greeting, and after 25 hours the approved template support_follow_up"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/stop-refused.png" alt="After STOP the thread shows Opted out: Yes, and the adapter log shows the refusal with the code BUSINESS_004"></td>
-    <td width="50%"><img src="docs/screenshots/phone.png" alt="The console on a 390 pixel wide phone screen, with the cards stacked in one column"></td>
+    <td width="50%"><img src="docs/screenshots/stop-refused.png" alt="After STOP the conversation shows the customer's STOP and the adapter log shows the refusal with the code BUSINESS_004"></td>
+    <td width="50%"><img src="docs/screenshots/thread-state.png" alt="The thread state after STOP shows Opted out: Yes, beside the adapter log with the statuses of each message"></td>
   </tr>
 </table>
+
+<p align="center"><img src="docs/screenshots/phone.png" alt="The console on a 390 pixel wide phone screen, with the conversation and the thread state stacked in one column" width="260"></p>
 
 ## Configuration
 
@@ -155,7 +162,7 @@ chat-sdk-adapter/
 │   ├── limitations.md                       What the adapter does not do
 │   ├── manual-test-plan.md                  Steps for a person with a phone
 │   ├── testing-record.md                    What ran, when, with what result
-│   ├── banner.svg, flow.svg                 README images
+│   ├── banner.svg, flow*.svg                README images
 │   ├── social-preview.svg, social-preview.png  Social preview
 │   ├── demo.gif                             Recording of the offline demo
 │   └── screenshots/                         Screenshots of the offline demo
