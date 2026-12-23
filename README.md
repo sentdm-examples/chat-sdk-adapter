@@ -1,2 +1,254 @@
-# chat-sdk-adapter
-Sent messaging adapter for Vercel Chat SDK (TypeScript)
+<p align="center">
+  <img src="docs/banner.svg" alt="Chat adapter for Sent: a Chat SDK bot on SMS and WhatsApp, with signed webhooks, templates, STOP handling and message history" width="100%">
+</p>
+
+# Chat SDK Adapter for Sent: an open source SMS and WhatsApp adapter for Vercel Chat SDK bots
+
+**An open source adapter that lets a [Chat SDK](https://chat-sdk.dev) bot send and receive SMS and WhatsApp messages on [Sent](https://sent.dm).** Texts arrive as messages in threads, one thread per phone number and channel, and `thread.post` sends the reply. The adapter verifies the signed webhook, drops duplicates, answers a closed WhatsApp window with a template, honors STOP, splits long replies and reads message history.
+
+<p>
+  <a href="https://github.com/sentdm-examples/chat-sdk-adapter/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sentdm-examples/chat-sdk-adapter/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Node 22" src="https://img.shields.io/badge/node-22-339933?logo=node.js&logoColor=white">
+  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
+  <img alt="Chat SDK 4" src="https://img.shields.io/badge/Chat%20SDK-4.x-000000">
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green.svg">
+</p>
+
+**Who it is for.** You are building a bot with Chat SDK and want it on SMS and WhatsApp, or you want to see how a messaging adapter is built on Sent: signature checks over raw bytes, duplicate keys, idempotent sends, the WhatsApp window, consent and history. It includes an echo bot, an FAQ bot and a console page that runs offline against a mock of Sent.
+
+Looking for: a Chat SDK adapter for SMS and WhatsApp, a community adapter for `chat`, a TypeScript SMS bot, verifying a Standard Webhooks signature in TypeScript, an idempotent send, sending a WhatsApp template when the 24 hour window is closed, handling STOP and START in a bot, splitting a long SMS at 1600 characters without breaking emoji, counting SMS segments, one bot thread per phone number, an inheritable webhook for a sender profile, and testing an SMS bot without real texts.
+
+Key Sent integration files:
+
+- [`src/sent-client.ts`](src/sent-client.ts) is the only file that calls the Sent SDK: `POST /v3/messages` with an idempotency key and `x-profile-id`, `GET /v3/conversations`, `GET /v3/me`, with retries for a 429, a 5xx and a lost connection.
+- [`src/adapter.ts`](src/adapter.ts) is the `SentAdapter` that Chat SDK holds: the webhook, posting, templates, history, thread status.
+- [`src/signature.ts`](src/signature.ts) checks a version 1 or version 2 webhook over the raw bytes, with the replay window and several secrets for rotation.
+- [`src/events.ts`](src/events.ts) reads `message.received`, the status events and `contact.opt_out` and `contact.opt_in`, and builds the duplicate key from the signed body.
+- [`src/state.ts`](src/state.ts), [`src/window.ts`](src/window.ts) and [`src/split.ts`](src/split.ts) keep message states and consent, decide the WhatsApp window and split long replies.
+
+More detail is in [architecture](docs/architecture.md), [security](docs/security.md), [going live](docs/going-live.md), [limitations](docs/limitations.md) and the [FAQ](docs/faq.md).
+
+## Questions the docs answer
+
+- [How do I send a text from a Chat SDK bot?](docs/how-do-i-send-a-text-from-a-chat-sdk-bot.md)
+- [How do I receive replies in a Chat SDK bot?](docs/how-do-i-receive-replies-in-a-chat-sdk-bot.md)
+- [How do I use WhatsApp templates when the window is closed?](docs/how-do-i-use-whatsapp-templates-when-the-window-is-closed.md)
+- [How do I register the webhook and use a sender profile?](docs/how-do-i-register-the-webhook-and-use-a-sender-profile.md)
+- [How do I handle STOP and START?](docs/how-do-i-handle-stop-and-start.md)
+- [How do I test a Chat SDK bot without a Sent account?](docs/how-do-i-test-a-chat-sdk-bot-without-a-sent-account.md)
+
+## What it does
+
+A person texts a number of your Sent account. Sent posts a signed `message.received` event to your webhook. The adapter checks it, and Chat SDK runs your handler in the thread `sent:sms:<number>`. Your handler posts a reply, and the adapter sends it with `POST /v3/messages`, on the channel of the thread. Sent reports each step of the delivery as a webhook, and the adapter keeps the status of every message it sent.
+
+## How it works
+
+<p align="center"><img src="docs/flow.svg" alt="A contact texts Sent, Sent posts a signed webhook to the adapter, the adapter verifies it and hands the message to the bot, the bot replies through the adapter, which sends it to Sent with an idempotency key, and Sent reports each status as a webhook" width="100%"></p>
+
+1. `handleWebhook` verifies the signature over the raw bytes and the five minute window, then claims the event with a key built from the signed body, so a retry is a no-op.
+2. A text becomes a `Message` in the thread of its number and channel. WhatsApp texts of a sender profile arrive through an inheritable webhook, and the thread id carries the profile.
+3. STOP, START and HELP are answered by Sent. The adapter marks the thread through `contact.opt_out` and `contact.opt_in`, and refuses to send to an opted out contact with Sent's code `BUSINESS_004`.
+4. A reply is split to fit the channel, sent with an idempotency key, and pinned to the channel of the thread. On WhatsApp a closed 24 hour window is refused, or bridged by the approved template you name.
+5. The status events `QUEUED`, `ROUTED`, `SENT`, `DELIVERED`, `FAILED`, `BLOCKED` and `FILTERED` move the state of the message forward. A late event never moves it back.
+
+## What is in the box
+
+- `chat-adapter-sent`: the adapter, with the factory `createSentAdapter`, `postTemplate`, `getThreadStatus`, `onMessageStatus`, `onConsentChange`, `splitText`, `smsSegments` and `normalizePhone`.
+- Two example bots: an echo bot and an FAQ bot that uses `onNewMention` and `onSubscribedMessage`.
+- A console page that shows a conversation, the status of each reply, the thread state and what the adapter did. It runs against the mock of Sent with a simulated customer phone, or against your real account.
+- An offline mock of Sent with the v3 shapes, Sent's conversation rules and signed webhooks, and `npm run demo`.
+- `npm run setup:webhook`, which creates the webhook, inheritable when you ask, and saves the secret.
+- A Dockerfile for the FAQ bot, docs for each question a developer asks, a manual test plan, limitations and a testing record.
+
+## Try it
+
+```bash
+git clone https://github.com/sentdm-examples/chat-sdk-adapter.git && cd chat-sdk-adapter
+npm install
+npm run demo     # open the address it prints: text the bot as a simulated customer on SMS or WhatsApp
+npm run check    # typecheck, lint, prose lint, unit and integration tests, dependency audit
+```
+
+Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no `.env`, and it sends nothing: the mock of Sent simulates Sent and the phone. The adapter, the Sent SDK it calls, the bot, the signed webhooks and the console are the real code. To use a real account, create the webhook with `npm run setup:webhook`, put the key and the secret in `.env`, and follow [going live](docs/going-live.md).
+
+<p align="center"><img src="docs/demo.gif" alt="A recording of the offline demo: a simulated customer asks for the opening hours and the bot answers, a long answer goes out as two texts, a WhatsApp customer gets an open window, 25 hours later the window is closed and the reply is the approved template, and STOP marks the thread as opted out and a send is refused" width="800"></p>
+
+## Quick start
+
+Install it from GitHub (the build runs on install) and give the bot two handlers. The package name follows the pattern Chat SDK sets for community adapters.
+
+```bash
+npm install chat chat-adapter-sent@github:sentdm-examples/chat-sdk-adapter @chat-adapter/state-memory
+```
+
+```ts
+import { createMemoryState } from '@chat-adapter/state-memory';
+import { Chat } from 'chat';
+import { createSentAdapter } from 'chat-adapter-sent';
+
+export const bot = new Chat({
+  userName: 'my-bot',
+  adapters: { sent: createSentAdapter() }, // reads SENT_DM_API_KEY and SENT_DM_WEBHOOK_SECRET
+  state: createMemoryState(),
+});
+
+bot.onNewMention(async (thread, message) => {
+  await thread.subscribe();
+  await thread.post(`Hi, you said: ${message.text}`);
+});
+
+bot.onSubscribedMessage(async (thread, message) => {
+  await thread.post(`You said: ${message.text}`);
+});
+```
+
+Route `POST /webhooks/sent` to `bot.webhooks.sent(request, { waitUntil })`, and register that address with Sent: [How do I receive replies in a Chat SDK bot?](docs/how-do-i-receive-replies-in-a-chat-sdk-bot.md).
+
+## Screenshots
+
+From `npm run demo`, with its fictional data. Sent is simulated by the mock.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/conversation-sms.png" alt="The console after two questions on SMS: the bot's answers with their status chips, the long answer in two texts, and the thread state beside the adapter log"></td>
+    <td width="50%"><img src="docs/screenshots/whatsapp-template.png" alt="A WhatsApp thread of a sender profile: the greeting, and after 25 hours the approved template support_follow_up with the window shown as closed"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/stop-refused.png" alt="After STOP the thread shows Opted out: Yes, and the adapter log shows the refusal with the code BUSINESS_004"></td>
+    <td width="50%"><img src="docs/screenshots/phone.png" alt="The console on a 390 pixel wide phone screen, with the cards stacked in one column"></td>
+  </tr>
+</table>
+
+## Configuration
+
+| Setting | What it is |
+| --- | --- |
+| `SENT_DM_API_KEY` | The Sent API key. Server only. |
+| `SENT_DM_WEBHOOK_SECRET` | The signing secret of the webhook. Several, separated by commas, while one is rotated. |
+| `SENT_PROFILE_ID` | Optional. Send as this sender profile (`x-profile-id`). Its events are the adapter's own. |
+| `SENT_ACCOUNT_ID` | Optional. The account whose events are the adapter's own. Default: the profile, else the account behind the key. |
+| `SENT_SANDBOX` | Optional. `true` makes Sent validate each send and deliver nothing. |
+| `SENT_BASE_URL` | Optional. Another API address, such as the offline mock. |
+
+`createSentAdapter` also takes `acceptProfileEvents`, `windowFallback`, `defaultChannel`, `defaultCountry`, `smsMaxLength`, `whatsappMaxLength`, `refuseWhenOptedOut`, `forwardKeywords`, `keywords`, `maxRetries` and more, listed in [going live](docs/going-live.md).
+
+## Good to know
+
+- A thread is one number on one channel. A person on SMS and WhatsApp has two threads, and a reply never changes channel.
+- The WhatsApp number of many accounts belongs to a sender profile. Its events reach your webhook only when the webhook is inheritable, and the adapter answers an account only when you list it.
+- Pass `idempotencyKey` to `adapter.postMessage` to send once however often your code retries. Without a key, two posts are two messages.
+- STOP, START and HELP are answered by Sent, so the adapter does not pass them to your handlers.
+- The adapter keeps its state in the state adapter of your `Chat` instance. Use Redis or Postgres when more than one instance runs.
+- The offline demo simulates Sent and the phone. What ran against real Sent is in the [testing record](docs/testing-record.md).
+
+## Project layout
+
+```text
+chat-sdk-adapter/
+├── .github/                                 CI, CodeQL, dependency review, Dependabot
+│   └── workflows/                           ci, codeql and dependency review
+├── docs/                                    Guides, reference and the testing record
+│   ├── how-*.md                             Pages that answer one question each
+│   ├── architecture.md, security.md         Which file decides what, and what the code checks
+│   ├── going-live.md, faq.md                Real numbers, and common questions
+│   ├── limitations.md                       What the adapter does not do
+│   ├── manual-test-plan.md                  Steps for a person with a phone
+│   ├── testing-record.md                    What ran, when, with what result
+│   ├── banner.svg, flow.svg                 README images
+│   ├── social-preview.svg, social-preview.png  Social preview
+│   ├── demo.gif                             Recording of the offline demo
+│   └── screenshots/                         Screenshots of the offline demo
+├── e2e/                                     Playwright suite and the GIF recorder
+│   ├── tests/                               Specs
+│   └── support/                             Page helper, axe helper, demo starter
+├── examples/                                Bots and the console
+│   ├── echo-bot/                            The smallest bot
+│   ├── faq-bot/                             A bot with onNewMention and onSubscribedMessage
+│   ├── console/                             The page, its server and the observed adapter
+│   └── serve.ts                             A Node http bridge for the webhook
+├── public/                                  The Inter font of the console
+├── scripts/                                 Offline demo and tools
+│   ├── mock-sent.ts                         Offline stand in for Sent
+│   ├── demo.ts                              npm run demo
+│   ├── setup.ts, env-file.ts                Creates the webhook and saves its secret
+│   └── lint-prose.ts, check-counts.ts       Prose lint, README counts
+├── src/                                     The adapter
+│   ├── adapter.ts                           SentAdapter and createSentAdapter
+│   ├── sent-client.ts                       The only file that imports the Sent SDK
+│   ├── signature.ts                         Webhook signature check
+│   ├── events.ts                            Webhook bodies and the duplicate key
+│   ├── state.ts                             Claims, message states, consent
+│   ├── window.ts                            The WhatsApp 24 hour window
+│   ├── thread-id.ts                         Thread ids
+│   ├── split.ts                             Splitting long replies, SMS segments
+│   ├── format.ts                            Markdown to SMS and WhatsApp text
+│   ├── history.ts                           Message history from GET /v3/conversations
+│   ├── keywords.ts, phone.ts                STOP keywords, E.164
+│   ├── errors.ts, config.ts                 Errors and settings
+│   └── types.ts, index.ts                   Types and the public exports
+├── tests/                                   Unit and integration tests
+├── AGENTS.md, CONTRIBUTING.md               For people and tools that change the code
+├── SECURITY.md, LICENSE                     Reporting a problem, MIT license
+├── Dockerfile, biome.json                   The image and the lint settings
+├── package.json, tsconfig.json, .env.example  Scripts, compiler settings and settings
+└── README.md                                This file
+```
+
+## Testing
+
+```bash
+npm test         # unit and integration tests against the mock of Sent
+npm run check    # typecheck, lint, prose lint, tests, dependency audit
+npm run e2e      # Playwright on Chrome against the offline demo
+```
+
+- `npm test`: 435 unit and integration tests pass. They run the real adapter with Chat SDK, the Sent SDK and signed webhooks against the mock of Sent: signature vectors, replay and duplicates, out of order statuses, thread ids, the 24 hour window, templates, STOP, profile headers, error mapping, idempotency, 429 backoff, splitting at 1600 characters with emoji, and E.164, plus guards that fail on a secret, a key or a real number in the tree.
+- Playwright on Chrome: 31 tests pass in CI, at desktop width and at 390 by 844 with touch, with an axe scan of every page and state (no rule switched off), keyboard checks and checks that a contact's text stays text.
+- Firefox, WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset in CI, with no retries.
+- CI: `build`, `e2e (chrome)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
+
+Every run, date, count, price and duration is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.
+
+## Security
+
+Details are in [docs/security.md](docs/security.md). [SECURITY.md](SECURITY.md) says how to report a problem.
+
+- A webhook is read only after its signature matches over the raw bytes with a configured secret and its timestamp is within five minutes. Every failure gets the same 401.
+- The duplicate key comes from the signed body, never from a header the signature does not cover.
+- An event of another account is acknowledged and ignored, so the bot never answers a stranger.
+- A contact's text is plain text and is never read as Markdown or markup.
+- The key and the secret stay in the environment and never reach a log or a page.
+
+## FAQ
+
+**Does every text reach `onNewMention`?**
+
+The first one does, because a text thread is a direct message. After `thread.subscribe()` the next ones reach `onSubscribedMessage`.
+
+**What is a thread?**
+
+One phone number on one channel, such as `sent:sms:12125550142`. A number of a sender profile adds the profile id at the end.
+
+**What happens when a WhatsApp window is closed?**
+
+`postMessage` throws `SentWindowClosedError` without calling Sent, or sends the approved template you set as `windowFallback`.
+
+**How do I send once when my code retries?**
+
+Pass `idempotencyKey` to `adapter.postMessage`. Sent returns the first answer again for 24 hours.
+
+**Can I try it without a Sent account?**
+
+Yes. `npm run demo` runs the console, the bot, the adapter and a mock of Sent. Sent and the phone are simulated there, which the page says in its header.
+
+More answers are in [docs/faq.md](docs/faq.md).
+
+## Related examples
+
+- [shared-team-inbox](https://github.com/sentdm-examples/shared-team-inbox): a shared inbox for SMS, WhatsApp and RCS, with the same window and consent rules.
+- [ai-support-agent](https://github.com/sentdm-examples/ai-support-agent): an AI agent that answers over SMS and WhatsApp.
+- [webhook-receivers](https://github.com/sentdm-examples/webhook-receivers): webhook receiver starters with signature checks.
+
+## License
+
+MIT, held by Sent. See [LICENSE](LICENSE).

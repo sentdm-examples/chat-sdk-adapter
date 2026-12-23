@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "rootDir": "..", "noEmit": true, "allowImportingTsExtensions": true, "types": ["node"], "typeRoots": ["../node_modules/@types"] },
+  "include": ["./*.ts", "../src/**/*.ts", "../scripts/*.ts", "../examples/**/*.ts"]
+}

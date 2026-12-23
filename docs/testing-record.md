@@ -1,0 +1,45 @@
+# Testing record
+
+What ran, when, and with what result. Counts are what the runners printed.
+
+## What the suites are
+
+- `npm test` runs `tests/*.test.ts` with Node's test runner. It covers the signature check against the published Standard Webhooks vector, replay and duplicates, version 1 and version 2 headers, event parsing, message states and consent, thread ids, E.164, splitting and SMS segments, formatting, sending (idempotency, templates, the WhatsApp window, opt outs, profile header, error mapping, 429 and 5xx backoff), history and cursors, the example bots, the console server, the mock of Sent, the setup script, and guards over the tree. The adapter runs with the real `chat` package, the real `@sentdm/sentdm` SDK over http, and a mock of Sent that signs its webhooks.
+- `npm run e2e` runs Playwright against `npm run demo`: the console, the FAQ bot, the adapter and the mock of Sent in one process. Chrome runs the full suite at desktop width, and the specs named `*.phone.spec.ts` at 390 by 844 with touch. Firefox, WebKit and WebKit with an iPhone 13 profile run the smoke subset (`E2E_GROUP=engines`).
+- Everything above is simulated at the edge: Sent is a mock, and the phone is a form on a page. None of it calls Sent.
+
+## Research
+
+| Date | What | Result |
+| --- | --- | --- |
+| 2026-12-23 | Chat SDK on npm | `chat` 4.49.0 and `@chat-adapter/shared` 4.49.0, published 2026-12-14. The adapter is written against those. Community adapters are published as `chat-adapter-<platform>` or `@scope/chat-adapter-<platform>`, and `chat-adapter-sent` is free on npm |
+| 2026-12-23 | The Chat SDK repository, `packages/chat` and the building and testing guides for adapters | The `Adapter` interface, the thread id rule `{adapter}:{channel}:{thread}`, `processMessage` with `waitUntil`, the state adapter API. The head of the repository is newer than the npm release: `PlainTextFormatConverter` and `singleNativePage` are not in 4.49.0, so the adapter does not use them |
+| 2026-12-23 | Sent docs: webhook events, signature verification, handling retries, two way conversations, idempotency, rate limits, SMS encoding, opt outs, sender profiles | Field names, the version 2 and version 1 headers, `payload.message_id` and `message_status` as the duplicate keys, the 24 hour WhatsApp window, `BUSINESS_004` as an accepted then filtered send, `Retry-After` on a 429, the inheritable webhook for profile events |
+
+## Runs
+
+| Date | Run | Result |
+| --- | --- | --- |
+| 2026-12-23 | `npm test` locally | 435 tests passed, 0 failed, 0 skipped |
+| 2026-12-23 | `npm run e2e` locally, Chrome, no retries: 29 at desktop width, 2 at 390 by 844 with touch | 31 passed, 0 failed |
+| 2026-12-23 | `E2E_GROUP=engines`, WebKit and WebKit with an iPhone 13 profile | 5 passed on each. Firefox does not launch on the maintainer's Mac, and runs in CI |
+| 2026-12-23 | The live harness `t13live.mjs` offline selftest | 64 checks passed. They cover one recipient, the send cap, the profile header only for the chosen profile, no other writes, the tap, the lock file and the redaction |
+| 2026-12-23 | The live harness against the offline mock (`--dry-run --local`), headless and with windows | 45 passed, 0 failed, 11 printed `DRY` because only real Sent can answer them, 1 skipped (the template phase, because the window was open). Phase e alone: 13 passed, 5 `DRY`. The harness found one defect, a message history listed out of arrival order, which is fixed |
+
+## What the browser tests assert
+
+- A question is answered, and the reply goes from queued to delivered. A long answer goes out as two texts, each with its own status. The same text delivered twice is shown and answered once.
+- The first text greets and subscribes the thread, and the next ones are answered without another mention.
+- A WhatsApp text is its own thread, from the sender profile, with an open window. After 25 hours the window is closed and a reply is the approved template. A new WhatsApp text opens it again.
+- STOP marks the thread and the bot says nothing. A send is refused with `BUSINESS_004`, and START clears the mark.
+- Markup in a contact's text is shown as characters and runs nothing, and the page makes no request to another site.
+- Every state passes axe (WCAG 2 A and AA with best practices, no rule switched off) at 1280 and 390 pixels, and in the dark theme. The keyboard reaches every control, the skip link works, and every control has a name.
+
+## Defects the tests found
+
+- A profile id in upper case was refused when a thread id was built. It is lowered first.
+- The splitter cut at the last space inside the window and ignored a space right after it, and did not return a short text unchanged. Both are fixed, and a property test over random text with emoji, flags and accents checks the parts.
+- The message history was sorted by clock time, so the send's own `QUEUED` could sort after `DELIVERED` when the clocks of Sent and the process differed. It is kept in arrival order.
+- The scrolling regions of the console could not be reached by keyboard. They are focusable and named.
+- After the demo clock skipped 25 hours, webhook events that were still in flight carried the old time and were refused as stale. The skip waits for them first.
+- The thread view stayed on the old thread when a text arrived on the other channel. It follows the newest activity until a thread is picked by hand.
