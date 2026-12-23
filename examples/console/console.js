@@ -1,6 +1,7 @@
 // The console page. It polls /api/state and draws what the adapter holds. Text from a contact is written with textContent only.
 const $ = (id) => document.getElementById(id);
 // `follow` keeps the view on the thread with the newest activity until somebody picks a thread by hand.
+const present = new URLSearchParams(location.search).get('view') === 'present';
 const state = { data: null, selected: null, follow: true, twice: false, sending: false };
 
 const hhmmss = (ms) => new Date(ms).toISOString().slice(11, 19);
@@ -89,7 +90,14 @@ function renderFacts(thread, data) {
   const list = $('facts');
   list.replaceChildren();
   if (!thread) {
-    addFact(list, 'Thread', 'None yet');
+    addFact(list, present ? 'Channel' : 'Thread', 'None yet');
+    return;
+  }
+  if (present) {
+    // The presentation view keeps the three facts a business reads at a glance.
+    addFact(list, 'Channel', thread.channel === 'whatsapp' ? 'WhatsApp' : 'SMS', '', 'channel');
+    addFact(list, 'Opted out', thread.optedOut ? 'Yes' : 'No', '', 'opted-out');
+    if (thread.channel === 'whatsapp') addFact(list, 'WhatsApp window', windowText(thread.window, data.now), '', 'window');
     return;
   }
   addFact(list, 'Thread', thread.threadId, 'mono', 'thread-id');
@@ -110,14 +118,36 @@ function renderLog(data) {
   }
 }
 
+// The presentation view (?view=present) shows the business, the conversation and the thread. The developer view (the default) keeps the test controls
+// and the adapter log. Both read the same state and use the same test ids.
+function drawView(data, demo) {
+  document.body.classList.toggle('present', present);
+  $('view-link').textContent = present ? 'Developer view' : 'Presentation view';
+  $('view-link').href = present ? '/' : '/?view=present';
+  $('foot-note').hidden = !demo;
+  if (!present) return;
+  document.title = `${data.business}: texts`;
+  $('brand-name').textContent = data.business;
+  $('mode').hidden = true;
+  $('lede').textContent = `A customer texting ${data.business} and the bot answering, on SMS and WhatsApp.`;
+  $('phone-h').textContent = 'Customer';
+  $('phone-note').hidden = true;
+  $('replies-hint').textContent = 'Or reply with:';
+  $('devtools').hidden = true;
+  $('state-h').textContent = 'Thread';
+  document.querySelector('.log-card').hidden = true;
+  document.querySelector('h1').textContent = 'Customers text, the bot answers';
+}
+
 function draw() {
   const data = state.data;
   if (!data) return;
   const demo = data.mode === 'demo';
+  drawView(data, demo);
   $('mode').textContent = demo ? 'Demo: mock of Sent' : 'Live: real Sent';
   $('mode').className = `mode ${demo ? 'demo' : 'live'}`;
   $('chip-bot').textContent = data.bot === 'faq' ? 'FAQ bot' : 'Echo bot';
-  $('lede').textContent = demo
+  if (!present) $('lede').textContent = demo
     ? `${data.business}, a fictional home services company, answers texts with a Chat SDK bot. The simulated customer texts on SMS or WhatsApp, and the adapter, the bot and the status of each reply are the real code.`
     : 'The bot answers texts to the Sent account through the adapter. Each reply shows the status that Sent reports for it.';
   $('phone-panel').hidden = !demo;

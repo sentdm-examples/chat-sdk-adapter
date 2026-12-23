@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { chromium, type Page } from '@playwright/test';
 import { startDemo } from './support/demo-server';
 
-// npm run demo:gif records docs/demo.gif: a walk through the offline demo, in Chromium. Nothing leaves the machine and no secret is used: the console
-// runs against the mock of Sent, the customer is simulated and the people are fictional. A caption at the bottom says what the viewer is looking at.
+// npm run demo:gif records docs/demo.gif: a walk through the presentation view of the offline demo, in Chromium (about 25 seconds). Nothing leaves the
+// machine and no secret is used: the console runs against the mock of Sent and the people are fictional. A caption at the bottom says what the viewer is looking at.
 // The captions are added to the page for the recording only. The page behaves as it does in a normal run.
 //
 // It needs ffmpeg. The video is turned into a GIF with the palette method (palettegen, then paletteuse), 800 pixels wide, and the file is kept under 3 MB.
@@ -31,7 +31,6 @@ async function caption(page: Page, text: string) {
 }
 
 async function walk(page: Page) {
-  const radio = (name: 'SMS' | 'WhatsApp') => page.getByRole('radio', { name }).check();
   const type = async (words: string) => {
     await page.getByLabel('Text to send').click();
     await page.getByLabel('Text to send').pressSequentially(words, { delay: 55 });
@@ -40,52 +39,38 @@ async function walk(page: Page) {
   };
   const delivered = (count: number) => page.getByTestId('status').filter({ hasText: 'DELIVERED' }).nth(count - 1).waitFor();
 
-  await page.goto('/');
-  await caption(page, 'A Chat SDK bot with the Sent adapter. The customer phone is simulated.');
-  await pause(2200);
+  await page.goto('/?view=present');
+  await caption(page, 'A customer texts Juniper Home Services, and a Chat SDK bot answers.');
+  await pause(1800);
 
-  await caption(page, 'A customer texts. Sent posts a signed webhook, the adapter checks it.');
-  await radio('SMS');
+  await caption(page, 'The customer asks for the hours. Sent hands the text to the adapter.');
   await type('What are your hours?');
   await page.getByTestId('bot-message').first().waitFor();
-  await caption(page, 'The bot answers. Each reply shows the status Sent reports: queued, then delivered.');
+  await caption(page, 'The bot answers, and each reply shows its delivery status.');
   await delivered(1);
-  await pause(2200);
+  await pause(2000);
 
-  await caption(page, 'A long answer is split into texts that fit, and no emoji is cut in two.');
-  await page.getByRole('button', { name: 'Services' }).click();
-  await pause(600);
+  await caption(page, 'Next, the price.');
+  await page.getByRole('button', { name: 'Price' }).click();
+  await pause(500);
   await page.getByRole('button', { name: 'Send text' }).click();
-  await delivered(3);
-  await pause(2400);
-
-  await caption(page, 'The same person on WhatsApp is a second thread, from a sender profile, with a 24 hour window.');
-  await radio('WhatsApp');
-  await type('hello');
-  await page.getByTestId('window').filter({ hasText: 'Open for' }).waitFor();
-  await pause(3000);
-
-  await caption(page, '25 hours later the window is closed.');
-  await page.getByRole('button', { name: 'Skip 25 hours' }).click();
-  await page.getByTestId('window').filter({ hasText: 'Closed at' }).waitFor();
-  await pause(2200);
-  await caption(page, 'A reply cannot be free text now, so the adapter sends the approved template.');
-  const threadId = (await page.getByTestId('thread-id').textContent()) ?? '';
-  await page.request.post('/api/send', { data: { threadId, text: 'Your order shipped' } });
-  await page.getByTestId('bot-message').nth(1).waitFor();
   await delivered(2);
-  await pause(3200);
+  await pause(2000);
 
-  await caption(page, 'STOP on SMS: Sent answers it, and the thread is marked opted out.');
-  await page.getByTestId('thread-tab').filter({ hasText: 'SMS' }).click();
-  await radio('SMS');
+  await caption(page, 'The customer texts STOP. The thread is marked opted out.');
   await page.getByRole('button', { name: 'Text STOP' }).click();
   await page.getByTestId('opted-out').filter({ hasText: 'Yes' }).waitFor();
-  await pause(2400);
-  await caption(page, 'A send now is refused by the adapter with the code of Sent, BUSINESS_004, and nothing is billed.');
-  await page.request.post('/api/send', { data: { threadId: 'sent:sms:12125550142', text: 'Are you there?' } });
-  await page.getByTestId('log').getByText(/BUSINESS_004/).first().waitFor();
-  await pause(3600);
+  await pause(3000);
+
+  await caption(page, 'START turns texts back on.');
+  await page.getByRole('button', { name: 'Text START' }).click();
+  await page.getByTestId('opted-out').filter({ hasText: 'No' }).waitFor();
+  await pause(1500);
+
+  await caption(page, 'The bot answers again.');
+  await type('Can I book a visit?');
+  await delivered(3);
+  await pause(2800);
 }
 
 async function main() {
@@ -94,7 +79,7 @@ async function main() {
   const stop = await startDemo(PORT, 450);
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, baseURL: `http://127.0.0.1:${PORT}`, recordVideo: { dir, size: { width: 1280, height: 1000 } } });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: `http://127.0.0.1:${PORT}`, recordVideo: { dir, size: { width: 1280, height: 800 } } });
     const page = await context.newPage();
     await walk(page);
     await context.close();

@@ -61,7 +61,7 @@ A person texts a number of your Sent account. Sent posts a signed `message.recei
 
 - `chat-adapter-sent`: the adapter, with the factory `createSentAdapter`, `postTemplate`, `getThreadStatus`, `onMessageStatus`, `onConsentChange`, `splitText`, `smsSegments` and `normalizePhone`.
 - Two example bots: an echo bot and an FAQ bot that uses `onNewMention` and `onSubscribedMessage`.
-- A console page that shows a conversation, the status of each reply, the thread state and what the adapter did. It runs against the mock of Sent with a simulated customer phone, or against your real account.
+- A console page that shows a conversation, the status of each reply and the thread state, with a developer view that adds test controls and what the adapter did. It runs against the mock of Sent with a simulated customer phone, or against your real account.
 - An offline mock of Sent with the v3 shapes, Sent's conversation rules and signed webhooks, and `npm run demo`.
 - `npm run setup:webhook`, which creates the webhook, inheritable when you ask, and saves the secret.
 - A Dockerfile for the FAQ bot, docs for each question a developer asks, a manual test plan, limitations and a testing record.
@@ -71,13 +71,13 @@ A person texts a number of your Sent account. Sent posts a signed `message.recei
 ```bash
 git clone https://github.com/sentdm-examples/chat-sdk-adapter.git && cd chat-sdk-adapter
 npm install
-npm run demo     # open the address it prints: text the bot as a simulated customer on SMS or WhatsApp
+npm run demo     # open the address it prints: text the bot as a customer on SMS or WhatsApp (add ?view=present for the clean view)
 npm run check    # typecheck, lint, prose lint, unit and integration tests, dependency audit
 ```
 
 Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no `.env`, and it sends nothing: the mock of Sent simulates Sent and the phone. The adapter, the Sent SDK it calls, the bot, the signed webhooks and the console are the real code. To use a real account, create the webhook with `npm run setup:webhook`, put the key and the secret in `.env`, and follow [going live](docs/going-live.md).
 
-<p align="center"><img src="docs/demo.gif" alt="A recording of the offline demo: a simulated customer asks for the opening hours and the bot answers, a long answer goes out as two texts, a WhatsApp customer gets an open window, 25 hours later the window is closed and the reply is the approved template, and STOP marks the thread as opted out and a send is refused" width="800"></p>
+<p align="center"><img src="docs/demo.gif" alt="A recording of the console: a customer asks Juniper Home Services for the opening hours and the price, and the bot answers each with a delivered status, STOP marks the thread as opted out, START turns texts back on, and the bot answers a booking question" width="800"></p>
 
 ## Quick start
 
@@ -112,20 +112,20 @@ Route `POST /webhooks/sent` to `bot.webhooks.sent(request, { waitUntil })`, and 
 
 ## Screenshots
 
-From `npm run demo`, with its fictional data. Sent is simulated by the mock.
+From `npm run demo` in the presentation view, with its fictional data. Sent is simulated by the local mock.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/conversation-sms.png" alt="The console after two questions on SMS: the bot's answers with their status chips and the long answer in two texts"></td>
-    <td width="50%"><img src="docs/screenshots/whatsapp-template.png" alt="A WhatsApp thread of a sender profile: the greeting, and after 25 hours the approved template support_follow_up"></td>
+    <td width="50%"><img src="docs/screenshots/conversation-sms.png" alt="The console after two questions on SMS: the customer asks for the hours and the price, and the bot answers each with a delivered status"></td>
+    <td width="50%"><img src="docs/screenshots/whatsapp-template.png" alt="A WhatsApp thread with the window closed: the greeting, and then the approved template support_follow_up as the reply"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/stop-refused.png" alt="After STOP the conversation shows the customer's STOP and the adapter log shows the refusal with the code BUSINESS_004"></td>
-    <td width="50%"><img src="docs/screenshots/thread-state.png" alt="The thread state after STOP shows Opted out: Yes, beside the adapter log with the statuses of each message"></td>
+    <td width="50%"><img src="docs/screenshots/opted-out.png" alt="A booking question answered, then the customer's STOP, and the thread card showing Opted out: Yes"></td>
+    <td width="50%"><img src="docs/screenshots/whatsapp-open.png" alt="A WhatsApp thread right after the customer's first text: the bot's greeting with a delivered status, and the thread card showing the 24 hour window open with a countdown"></td>
   </tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/phone.png" alt="The console on a 390 pixel wide phone screen, with the conversation and the thread state stacked in one column" width="260"></p>
+<p align="center"><img src="docs/screenshots/phone.png" alt="The console on a 390 pixel wide phone screen: the conversation, the customer's STOP, and the thread card showing Opted out: Yes" width="260"></p>
 
 ## Configuration
 
@@ -211,7 +211,7 @@ npm run e2e      # Playwright on Chrome against the offline demo
 ```
 
 - `npm test`: 446 unit and integration tests pass. They run the real adapter with Chat SDK, the Sent SDK and signed webhooks against the mock of Sent: signature vectors, replay and duplicates, out of order statuses, thread ids, the 24 hour window, templates, STOP, profile headers, error mapping, idempotency, 429 backoff, splitting at 1600 characters with emoji, and E.164, plus guards that fail on a secret, a key or a real number in the tree.
-- Playwright on Chrome: 31 tests pass in CI, at desktop width and at 390 by 844 with touch, with an axe scan of every page and state (no rule switched off), keyboard checks and checks that a contact's text stays text.
+- Playwright on Chrome: 39 tests pass in CI, at desktop width and at 390 by 844 with touch, with an axe scan of every page and state (no rule switched off), keyboard checks and checks that a contact's text stays text.
 - Firefox, WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset in CI, with no retries.
 - Live sessions through Sent with one handset covered an inbound text and the bot's reply, idempotent sends with delivery receipts, STOP and START, WhatsApp as a sender profile through an inheritable webhook, a template through the adapter as a sender profile and as the organization, message history, and forged and replayed webhooks.
 - CI: `build`, `e2e (chrome)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
@@ -248,7 +248,7 @@ Pass `idempotencyKey` to `adapter.postMessage`. Sent returns the first answer ag
 
 **Can I try it without a Sent account?**
 
-Yes. `npm run demo` runs the console, the bot, the adapter and a mock of Sent. Sent and the phone are simulated there, which the page says in its header.
+Yes. `npm run demo` runs the console, the bot, the adapter and a mock of Sent. Sent and the phone are simulated there, which the page says in its footer.
 
 More answers are in [docs/faq.md](docs/faq.md).
 

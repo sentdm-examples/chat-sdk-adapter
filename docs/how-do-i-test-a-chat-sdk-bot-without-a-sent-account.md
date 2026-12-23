@@ -10,7 +10,7 @@ Simulated: Sent. `scripts/mock-sent.ts` answers the v3 API shapes the adapter us
 
 ## A walk through
 
-1. `npm run demo` prints the address. Open it.
+1. `npm run demo` prints the address. Open it. The page is the developer view, with the test controls used below. Add `?view=present` to the address for the clean view that the README images show: the business, the customer panel with STOP and START, the conversation and a thread card.
 2. Send `What are your hours?` on SMS. The bot answers, and the reply goes from `QUEUED` to `DELIVERED`.
 3. Send `SERVICES`. The answer is longer than 1600 characters, so it goes out as two texts.
 4. Press Deliver the next text twice, and send a text. The customer's text shows once and the bot answers once.

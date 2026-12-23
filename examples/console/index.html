@@ -15,7 +15,7 @@
           <span class="logo" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
           </span>
-          <span class="name">Chat SDK adapter</span>
+          <span class="name" id="brand-name">Chat SDK adapter</span>
           <span class="chip" id="chip-bot" data-testid="bot-chip"></span>
         </div>
         <span class="mode" id="mode" role="status" data-testid="mode"></span>
@@ -29,7 +29,7 @@
       <div class="grid">
         <section class="card" id="phone-panel" aria-labelledby="phone-h" hidden>
           <h2 id="phone-h">Customer phone</h2>
-          <p class="note">Simulated. The mock of Sent delivers each text to the adapter as a signed webhook.</p>
+          <p class="note" id="phone-note">Simulated. The mock of Sent delivers each text to the adapter as a signed webhook.</p>
           <fieldset class="channels">
             <legend>Send on</legend>
             <label class="pick"><input type="radio" name="channel" value="sms" checked><span>SMS</span></label>
@@ -48,14 +48,19 @@
             <button class="ghost" type="button" data-text="How much is a visit?">Price</button>
             <button class="ghost" type="button" data-text="SERVICES">Services</button>
           </div>
-          <p class="hint">Things a customer or the network does:</p>
+          <p class="hint" id="replies-hint">Things a customer or the network does:</p>
           <div class="row wrap">
             <button class="ghost" type="button" id="stop">Text STOP</button>
             <button class="ghost" type="button" id="start">Text START</button>
-            <button class="ghost" type="button" id="twice">Deliver the next text twice</button>
-            <button class="ghost" type="button" id="skip">Skip 25 hours</button>
-            <button class="ghost" type="button" id="reset">Start over</button>
           </div>
+          <details class="devtools" id="devtools" open>
+            <summary>Developer tools</summary>
+            <div class="row wrap">
+              <button class="ghost" type="button" id="twice">Deliver the next text twice</button>
+              <button class="ghost" type="button" id="skip">Skip 25 hours</button>
+              <button class="ghost" type="button" id="reset">Start over</button>
+            </div>
+          </details>
         </section>
 
         <section class="card" id="live-panel" aria-labelledby="live-h" hidden>
@@ -83,5 +88,9 @@
         </section>
       </div>
     </main>
+    <footer class="foot" id="foot">
+      <p id="foot-note" hidden>Runs on a local stand in for Sent. Set SENT_DM_API_KEY to use your account.</p>
+      <p><a id="view-link" href="/?view=present">Presentation view</a></p>
+    </footer>
   </body>
 </html>

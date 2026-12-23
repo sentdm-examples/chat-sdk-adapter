@@ -143,4 +143,15 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .log time { font: 12px var(--mono); color: var(--muted); flex: none; }
 .log .refused { color: var(--bad); }
 
+summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.devtools { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.foot { max-width: 1120px; margin: 0 auto; padding: 0 20px 32px; color: var(--muted); font-size: 13px; }
+.foot p { margin: 0 0 4px; }
+.foot a { color: var(--accent-text); }
+.present main { min-height: 100vh; }
+.present .foot { margin-top: 320px; }
+.present .messages { max-height: 520px; }
+.present .grid { grid-template-areas: "side main" "state main"; grid-template-rows: auto 1fr; }
+@media (max-width: 900px) { .present .grid { grid-template-areas: "side" "main" "state"; } }
+
 @media (prefers-reduced-motion: no-preference) { .pill, .ghost { transition: background 0.15s, border-color 0.15s; } }
