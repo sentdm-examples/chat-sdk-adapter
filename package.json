@@ -1,0 +1,76 @@
+{
+  "name": "chat-adapter-sent",
+  "version": "0.1.0",
+  "description": "Sent adapter for Chat SDK: a bot on SMS and WhatsApp with signed webhooks, templates, STOP handling and message history",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sentdm-examples/chat-sdk-adapter.git"
+  },
+  "homepage": "https://github.com/sentdm-examples/chat-sdk-adapter#readme",
+  "keywords": [
+    "chat-sdk",
+    "chat-adapter",
+    "sent",
+    "sms",
+    "whatsapp",
+    "webhooks"
+  ],
+  "peerDependencies": {
+    "chat": "^4.49.0"
+  },
+  "dependencies": {
+    "@chat-adapter/shared": "^4.49.0",
+    "@sentdm/sentdm": "^0.57.0",
+    "libphonenumber-js": "^1.13.19"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "2.6.9",
+    "@chat-adapter/state-memory": "^4.49.0",
+    "@chat-adapter/state-pg": "^4.49.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@vercel/functions": "^4.0.7",
+    "chat": "^4.49.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "yaml": "^2.9.1"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json",
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "demo": "tsx scripts/demo.ts",
+    "demo:gif": "tsx e2e/record-demo.ts",
+    "console": "tsx --env-file=.env examples/console/index.ts",
+    "bot:echo": "tsx --env-file-if-exists=.env examples/echo-bot/index.ts",
+    "bot:faq": "tsx --env-file-if-exists=.env examples/faq-bot/index.ts",
+    "mock:sent": "tsx scripts/mock-sent.ts",
+    "e2e": "playwright test -c e2e",
+    "lint": "biome lint .",
+    "lint:prose": "tsx scripts/lint-prose.ts",
+    "audit:deps": "npm audit --audit-level=high",
+    "check": "npm run typecheck && npm run lint && npm run lint:prose && npm test && npm run audit:deps",
+    "setup:webhook": "tsx --env-file-if-exists=.env scripts/setup.ts webhook",
+    "prepare": "tsc -p tsconfig.json"
+  }
+}

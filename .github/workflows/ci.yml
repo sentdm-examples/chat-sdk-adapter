@@ -1,0 +1,159 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run lint:prose
+      - name: Tests
+        run: npm test 2>&1 | tee test.log
+      - name: The README counts match the runners
+        run: npx tsx scripts/check-counts.ts unit test.log
+      - run: npm run audit:deps
+      - run: npm run build
+      - name: What would be published
+        run: npm pack --dry-run
+
+  # The browser suite: the offline demo (the console, the example bot, the adapter and the mock of Sent in one process) driven through Chrome with
+  # Playwright. It uses no secret and calls no real service.
+  e2e:
+    name: e2e (chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chrome-${{ steps.playwright.outputs.version }}
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: End to end tests
+        run: npm run e2e
+        env:
+          CI: "true"
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: The README count matches
+        run: npx tsx scripts/check-counts.ts e2e e2e/test-results/results.json
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-chrome
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
+
+  # The image on an amd64 runner: build it, start a container with a dummy key and a secret made here, wait for it to report healthy, check the
+  # architecture and /healthz, and check that the webhook refuses an unsigned request and a GET. Then stop it.
+  docker:
+    name: docker (amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t chat-sdk-adapter .
+      - name: Run the container
+        run: |
+          secret="whsec_$(printf 'ci-webhook-secret-bytes-0123456789' | base64)"
+          docker run -d --name bot -p 3000:3000 \
+            -e SENT_DM_API_KEY=ci-placeholder-key \
+            -e "SENT_DM_WEBHOOK_SECRET=$secret" \
+            chat-sdk-adapter
+          for i in $(seq 1 30); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' bot)
+            echo "health: $state"
+            [ "$state" = healthy ] && break
+            sleep 3
+          done
+          [ "$state" = healthy ]
+      - name: Check architecture, health and the webhook
+        run: |
+          arch=$(docker exec bot uname -m)
+          echo "architecture: $arch"
+          [ "$arch" = x86_64 ]
+          curl --fail --silent --show-error http://localhost:3000/healthz
+          echo
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"field":"message","event":"message.received","payload":{}}' http://localhost:3000/webhooks/sent)
+          echo "unsigned webhook: $code"
+          [ "$code" = 401 ]
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:3000/webhooks/sent)
+          echo "GET webhook: $code"
+          [ "$code" = 405 ]
+      - name: Show the log and stop the container
+        if: always()
+        run: |
+          docker logs bot || true
+          docker stop bot || true
+
+  # A short smoke subset on Firefox, WebKit and WebKit with an iPhone 13 profile. The full suite stays on Chrome. WebKit with an iPhone viewport
+  # approximates Safari on iOS and is not a real iPhone. This job does not retry, so a flaky test fails it instead of passing on a second try.
+  e2e-engines:
+    name: e2e (firefox and webkit smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-engines-${{ steps.playwright.outputs.version }}
+      - name: Install Firefox and WebKit
+        run: npx playwright install --with-deps firefox webkit
+      - name: Smoke tests
+        run: npm run e2e
+        env:
+          CI: "true"
+          E2E_GROUP: engines
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: The README count matches
+        run: npx tsx scripts/check-counts.ts smoke e2e/test-results/results.json
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-engines
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14

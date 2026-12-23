@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "regions": ["iad1"],
+  "buildCommand": "npx tsx scripts/vercel-build.ts",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/webhooks/sent", "destination": "/api/webhooks/sent" },
+    { "source": "/healthz", "destination": "/api/healthz" }
+  ],
+  "functions": {
+    "api/**/*.ts": { "maxDuration": 30 }
+  }
+}

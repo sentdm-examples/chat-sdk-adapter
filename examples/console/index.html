@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chat SDK adapter for Sent: console</title>
+    <link rel="stylesheet" href="/console.css">
+    <script src="/console.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#conversation">Skip to the conversation</a>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+          </span>
+          <span class="name" id="brand-name">Chat SDK adapter</span>
+          <span class="chip" id="chip-bot" data-testid="bot-chip"></span>
+        </div>
+        <span class="mode" id="mode" role="status" data-testid="mode"></span>
+      </div>
+    </header>
+
+    <main>
+      <h1>A Chat SDK bot on SMS and WhatsApp</h1>
+      <p class="lede" id="lede"></p>
+
+      <div class="grid">
+        <section class="card" id="phone-panel" aria-labelledby="phone-h" hidden>
+          <h2 id="phone-h">Customer phone</h2>
+          <p class="note" id="phone-note">Simulated. The mock of Sent delivers each text to the adapter as a signed webhook.</p>
+          <fieldset class="channels">
+            <legend>Send on</legend>
+            <label class="pick"><input type="radio" name="channel" value="sms" checked><span>SMS</span></label>
+            <label class="pick"><input type="radio" name="channel" value="whatsapp"><span>WhatsApp</span></label>
+          </fieldset>
+          <form id="phone-form">
+            <label for="text">Text to send</label>
+            <input id="text" name="text" type="text" autocomplete="off" maxlength="600" placeholder="What are your hours?">
+            <div class="row">
+              <button class="pill" type="submit" id="send">Send text</button>
+            </div>
+          </form>
+          <p class="hint">Try a question:</p>
+          <div class="row wrap" id="ideas">
+            <button class="ghost" type="button" data-text="What are your hours?">Hours</button>
+            <button class="ghost" type="button" data-text="How much is a visit?">Price</button>
+            <button class="ghost" type="button" data-text="SERVICES">Services</button>
+          </div>
+          <p class="hint" id="replies-hint">Things a customer or the network does:</p>
+          <div class="row wrap">
+            <button class="ghost" type="button" id="stop">Text STOP</button>
+            <button class="ghost" type="button" id="start">Text START</button>
+          </div>
+          <details class="devtools" id="devtools" open>
+            <summary>Developer tools</summary>
+            <div class="row wrap">
+              <button class="ghost" type="button" id="twice">Deliver the next text twice</button>
+              <button class="ghost" type="button" id="skip">Skip 25 hours</button>
+              <button class="ghost" type="button" id="reset">Start over</button>
+            </div>
+          </details>
+        </section>
+
+        <section class="card" id="live-panel" aria-labelledby="live-h" hidden>
+          <h2 id="live-h">Live</h2>
+          <p class="note">This console reads the real Sent account. Text the number of the account from your phone, and the bot answers. Nothing on this page sends a text.</p>
+        </section>
+
+        <section class="card" id="conversation" aria-labelledby="conv-h" tabindex="-1">
+          <div class="head">
+            <h2 id="conv-h">Conversation</h2>
+            <div class="row wrap" id="threads" role="group" aria-label="Threads"></div>
+          </div>
+          <div class="messages" id="messages" role="log" aria-live="polite" aria-label="Messages in this thread" tabindex="0" data-testid="messages"></div>
+          <p class="empty" id="empty" data-testid="empty">No text has arrived yet.</p>
+        </section>
+
+        <section class="card state-card" aria-labelledby="state-h">
+          <h2 id="state-h">Thread state</h2>
+          <dl class="facts" id="facts" data-testid="facts"></dl>
+        </section>
+
+        <section class="card log-card" aria-labelledby="log-h">
+          <h2 id="log-h">What the adapter did</h2>
+          <ol class="log" id="log" aria-label="Adapter log, newest first" tabindex="0" data-testid="log"></ol>
+        </section>
+      </div>
+    </main>
+    <footer class="foot" id="foot">
+      <p id="foot-note" hidden>Runs on a local stand in for Sent. Set SENT_DM_API_KEY to use your account.</p>
+      <p><a id="view-link" href="/?view=present">Presentation view</a></p>
+    </footer>
+  </body>
+</html>
