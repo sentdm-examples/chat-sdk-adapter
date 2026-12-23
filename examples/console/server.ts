@@ -10,6 +10,9 @@ import { addEchoHandlers } from '../echo-bot/bot.ts';
 import { addFaqHandlers, BUSINESS } from '../faq-bot/bot.ts';
 import { toRequest } from '../serve.ts';
 import { ObservedAdapter } from './observed.ts';
+import { buildSnapshot, DEMO_CUSTOMER } from './snapshot.ts';
+
+export { DEMO_CUSTOMER };
 
 // The console: one page that shows a bot and the adapter working. In demo mode it runs the offline mock of Sent in the same process and the page
 // holds a simulated customer phone. In live mode it talks to the real Sent API with the key of the environment, and the page only shows what
@@ -33,7 +36,6 @@ export interface Console {
   close(): Promise<void>;
 }
 
-export const DEMO_CUSTOMER = '+12125550142';
 const ROOT = new URL('.', import.meta.url);
 const FONT = new URL('../../public/fonts/inter-latin-wght-normal.woff2', import.meta.url);
 const ASSETS: Record<string, { file: URL; type: string }> = {
@@ -42,8 +44,6 @@ const ASSETS: Record<string, { file: URL; type: string }> = {
   '/console.js': { file: new URL('console.js', ROOT), type: 'text/javascript; charset=utf-8' },
   '/fonts/inter-latin-wght-normal.woff2': { file: FONT, type: 'font/woff2' },
 };
-
-const maskPhone = (phone: string): string => `${phone.slice(0, 2)} ••• ••• ${phone.slice(-4)}`;
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
@@ -106,36 +106,7 @@ export async function startConsole(options: ConsoleOptions, env: Record<string, 
   current = build();
   await current.bot.initialize();
 
-  async function snapshot() {
-    const { adapter } = current as NonNullable<typeof current>;
-    const threads = [];
-    for (const [threadId, lines] of adapter.lines) {
-      const thread = adapter.decodeThreadId(threadId);
-      const status = await adapter.getThreadStatus(threadId);
-      const messages = [];
-      for (const line of lines) {
-        const state = line.direction === 'out' ? await adapter.getMessageState(line.id) : null;
-        messages.push({
-          ...line,
-          ...(state && { status: state.status, history: state.history.map((h) => ({ status: h.status, applied: h.applied })), reasonCode: state.reasonCode, reason: state.reason }),
-        });
-      }
-      threads.push({
-        threadId,
-        phone: thread.phone,
-        phoneLabel: demo ? thread.phone : maskPhone(thread.phone),
-        channel: thread.channel,
-        profileId: thread.profileId ?? null,
-        optedOut: status.optedOut,
-        optedOutAt: status.optedOutAt,
-        window: status.window,
-        lastInboundAt: status.lastInboundAt,
-        messages,
-      });
-    }
-    threads.sort((a, b) => (b.messages.at(-1)?.at ?? 0) - (a.messages.at(-1)?.at ?? 0));
-    return { mode: options.mode, bot: options.bot, business: BUSINESS, now: now(), customer: demo ? DEMO_CUSTOMER : null, threads, log: adapter.log.slice(-60) };
-  }
+  const snapshot = () => buildSnapshot((current as NonNullable<typeof current>).adapter, { mode: options.mode, bot: options.bot, now: now() });
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', 'http://console');

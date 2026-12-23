@@ -1,0 +1,24 @@
+# Render Blueprint: the example FAQ bot as one Docker web service, built from the Dockerfile of this repository.
+#
+# The first deploy is sandbox: Sent checks each reply and delivers nothing. Set SENT_SANDBOX to false to send real texts.
+#
+# The signing secret of the webhook exists only after the webhook is registered for the address Render gives the service, and Sent shows it once.
+# Enter a placeholder now, then replace it as docs/going-live.md says.
+#
+# The bot keeps its state in memory, which suits one instance. To share state across instances or keep it over a restart, add a Postgres
+# database and set DATABASE_URL: the bot uses it when it is set.
+services:
+  - type: web
+    name: chat-sdk-adapter
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: SENT_DM_API_KEY
+        sync: false
+      - key: SENT_DM_WEBHOOK_SECRET
+        sync: false
+      - key: SENT_SANDBOX
+        value: "true"
+      - key: PORT
+        value: "3000"

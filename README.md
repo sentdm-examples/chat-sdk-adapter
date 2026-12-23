@@ -133,14 +133,30 @@ The screenshots are from `npm run demo`, so they show the local stand in for Sen
 
 ## Deploy
 
-Run the FAQ bot as a container, or mount the webhook in the app you already host. Either way Sent needs an https address that reaches `POST /webhooks/sent`.
+<p>
+  <a href="https://render.com/deploy?repo=https://github.com/sentdm-examples/chat-sdk-adapter"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render"></a>
+  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsentdm-examples%2Fchat-sdk-adapter&env=SENT_DM_API_KEY%2CSENT_SANDBOX&envDescription=The%20Sent%20API%20key%2C%20and%20true%20to%20start%20in%20sandbox%20mode%2C%20where%20Sent%20checks%20each%20reply%20and%20delivers%20nothing.&envLink=https%3A%2F%2Fgithub.com%2Fsentdm-examples%2Fchat-sdk-adapter%2Fblob%2Fmain%2Fdocs%2Fgoing-live.md%23vercel&project-name=chat-sdk-adapter&repository-name=chat-sdk-adapter&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%7D%5D"><img src="https://vercel.com/button" alt="Deploy with Vercel"></a>
+</p>
+
+**`SENT_SANDBOX` is `true` in the Render blueprint and in the Vercel button, so a first deploy delivers nothing: Sent checks each reply and reports it as simulated. Set it to `false` when you are ready.**
+
+- Render builds the [`Dockerfile`](Dockerfile) as one always on web service that runs the FAQ bot, checks `/healthz`, and asks for the Sent key and the webhook secret. [`render.yaml`](render.yaml) holds the choices. The bot keeps its state in memory, which suits one instance. Add a Postgres database and set `DATABASE_URL` to share state or keep it over a restart.
+- Vercel runs the bot as functions: `POST /webhooks/sent` and `GET /healthz`, with the console page as static files. Functions share no memory, so the button adds a Neon Postgres database through the Vercel integration, and the bot keeps its duplicate keys, message states, consent and the console's threads there. Without a database the route answers 503 and says why. [`vercel.json`](vercel.json) holds the region and the rewrites.
+- Docker runs anywhere:
 
 ```bash
 docker build -t chat-sdk-adapter .
 docker run -p 3000:3000 -e SENT_DM_API_KEY=... -e SENT_DM_WEBHOOK_SECRET=... chat-sdk-adapter
 ```
 
-The image serves `POST /webhooks/sent` and `GET /healthz`, runs as the `node` user and holds no secret. In your own app, call `bot.webhooks.sent(request, { waitUntil })` from a route handler on any host that runs Node 22, such as a serverless function or a long running server. Create the webhook with `npm run setup:webhook -- https://your-host --write-env`, and use a shared state adapter such as Redis or Postgres when more than one instance runs. The steps from key to first text are in [going live](docs/going-live.md).
+In your own app, call `bot.webhooks.sent(request, { waitUntil })` from a route handler on any host that runs Node 22. The steps from key to first text are in [going live](docs/going-live.md).
+
+### The webhook comes second
+
+Sent shows a webhook's signing secret once, when the webhook is created, and the webhook needs the public address, which a host gives you only after the first deploy. So every host takes two steps:
+
+1. Deploy. The page loads, and `POST /webhooks/sent` answers `503` until the secret is set.
+2. From a machine that has the key, register the webhook for the address and save the secret: `npm run setup:webhook -- https://your-address --write-env`. Put `SENT_DM_WEBHOOK_SECRET` from the output into the host and redeploy. On Render, replace the placeholder of the blueprint. On Vercel, use the production address of the project.
 
 ## Good to know
 
@@ -157,6 +173,7 @@ The image serves `POST /webhooks/sent` and `GET /healthz`, runs as the `node` us
 chat-sdk-adapter/
 ├── .github/                                 CI, CodeQL, dependency review, Dependabot
 │   └── workflows/                           ci, codeql and dependency review
+├── api/                                     Vercel functions: webhook, health, console state
 ├── docs/                                    Guides, reference and the testing record
 │   ├── how-*.md, why-*.md                   Pages that answer one question each
 │   ├── architecture.md, security.md         Which file decides what, and what the code checks
@@ -175,7 +192,8 @@ chat-sdk-adapter/
 │   ├── echo-bot/                            The smallest bot
 │   ├── faq-bot/                             A bot with onNewMention and onSubscribedMessage
 │   ├── console/                             The page, its server and the observed adapter
-│   └── serve.ts                             A Node http bridge for the webhook
+│   ├── vercel/                              The bot that the Vercel functions run
+│   ├── serve.ts, state.ts                   A Node http bridge, and memory or Postgres state
 ├── public/                                  The Inter font of the console
 ├── scripts/                                 Offline demo and tools
 │   ├── mock-sent.ts                         Offline stand in for Sent
@@ -199,7 +217,8 @@ chat-sdk-adapter/
 ├── tests/                                   Unit and integration tests
 ├── AGENTS.md, CONTRIBUTING.md               For people and tools that change the code
 ├── SECURITY.md, LICENSE                     Reporting a problem, MIT license
-├── Dockerfile, biome.json                   The image and the lint settings
+├── Dockerfile, render.yaml, vercel.json     The image and the Render and Vercel settings
+├── biome.json, .vercelignore                The lint settings, what an upload leaves out
 ├── package.json, tsconfig.json, .env.example  Scripts, compiler settings and settings
 └── README.md                                This file
 ```
@@ -212,10 +231,10 @@ npm run check    # typecheck, lint, prose lint, tests, dependency audit
 npm run e2e      # Playwright on Chrome against the offline demo
 ```
 
-- `npm test`: 446 unit and integration tests pass. They run the real adapter with Chat SDK, the Sent SDK and signed webhooks against the mock of Sent: signature vectors, replay and duplicates, out of order statuses, thread ids, the 24 hour window, templates, STOP, profile headers, error mapping, idempotency, 429 backoff, splitting at 1600 characters with emoji, and E.164, plus guards that fail on a secret, a key or a real number in the tree.
+- `npm test`: 467 unit and integration tests pass. They run the real adapter with Chat SDK, the Sent SDK and signed webhooks against the mock of Sent: signature vectors, replay and duplicates, out of order statuses, thread ids, the 24 hour window, templates, STOP, profile headers, error mapping, idempotency, 429 backoff, splitting at 1600 characters with emoji, and E.164, plus guards that fail on a secret, a key or a real number in the tree.
 - Playwright on Chrome: 39 tests pass in CI, at desktop width and at 390 by 844 with touch, with an axe scan of every page and state (no rule switched off), keyboard checks and checks that a contact's text stays text.
 - Firefox, WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset in CI, with no retries.
-- Live sessions through Sent with one handset covered an inbound text and the bot's reply, idempotent sends with delivery receipts, STOP and START, WhatsApp as a sender profile through an inheritable webhook, a template through the adapter as a sender profile and as the organization, message history, and forged and replayed webhooks.
+- Live sessions through Sent with one handset covered an inbound text and the bot's reply, idempotent sends with delivery receipts, STOP and START, WhatsApp as a sender profile through an inheritable webhook, a template through the adapter as a sender profile and as the organization, message history, and forged and replayed webhooks. A deploy to Vercel with a shared Postgres state answered signed, forged, unsigned and duplicate webhooks as expected and served the console.
 - CI: `build`, `e2e (chrome)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
 
 Every run, date, count, price and duration is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.

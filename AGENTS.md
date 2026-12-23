@@ -24,6 +24,7 @@ This repository is an open source example: `chat-adapter-sent`, an adapter that 
 - Docs and UI text are plain sentences. `npm run lint:prose` rejects dashes, stock phrases, placeholder names and bold label bullets. A page in `docs/` may be titled with a question on its first line.
 - Use fictional people and `+1 212 555 01xx` numbers in code, tests, docs and screenshots. Never commit a real phone number, an id from a live run, or a secret. Tests build secrets at run time, because a contiguous `whsec_` literal trips secret scanners. Check with `git grep -n -E 'whsec_[A-Za-z0-9+/=]{8,}'`, which must print nothing.
 - Say what is simulated. The demo, the unit tests and the browser tests run against a mock of Sent. Do not describe them as a test against real Sent.
+- The deploy files go together: `render.yaml`, `vercel.json`, `.vercelignore`, `api/`, `.env.example`, the two buttons of the README and `docs/going-live.md`. `tests/deploy.test.ts` pins them. A variable named in a button must be in `.env.example` and in the blueprint, the Vercel bot must refuse to run without a database, and a route under `api/` is one function with no state of its own.
 - The adapter is written against the `chat` package as published on npm (`chat@4.49`), not against the head of its repository.
 
 ## Where things are

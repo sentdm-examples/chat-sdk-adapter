@@ -11,6 +11,28 @@ From the offline demo to a real number.
 7. **Check.** Text the number. The console (`npm run console`, which binds to localhost) lists the thread, the reply and its status. Send STOP, then a send from your code: it must throw `SentOptedOutError`. Send START.
 8. **Sandbox off.** `SENT_SANDBOX` is not `true`. A sandbox send is accepted with a 202 and delivers nothing.
 
+## Deploy to a host
+
+The README has a button for each host. Both start in sandbox mode, where Sent checks each reply and delivers nothing. Every host takes two steps, because the signing secret of a webhook exists only after the webhook is registered for the public address, and Sent shows it once: deploy, run `npm run setup:webhook -- https://your-address --write-env`, put `SENT_DM_WEBHOOK_SECRET` into the host and deploy again. Until then `POST /webhooks/sent` answers 503.
+
+### Vercel
+
+The bot runs as functions: [`api/webhooks/sent.ts`](../api/webhooks/sent.ts), `api/healthz.ts` and `api/state.ts` for the console page, which is static. [`vercel.json`](../vercel.json) rewrites `/webhooks/sent` and `/healthz` to them, so the address you register is the same as on every other host, and builds the page files with `scripts/vercel-build.ts`. [`.vercelignore`](../.vercelignore) keeps `.env` out of an upload.
+
+Functions share no memory, so the bot needs a database for its state: the duplicate keys, the message states, the consent marks and the threads the console shows. The button adds a Neon Postgres database through the Vercel integration, which sets `POSTGRES_URL`, and `createPostgresState` of `@chat-adapter/state-pg` reads it. Without `POSTGRES_URL` or `DATABASE_URL` the route answers 503 and says so. Redis works the same way through `@chat-adapter/state-redis`.
+
+1. Create the project from the button, or with `vercel deploy --prod`, and a Postgres database. Put the database in the same region as the functions (`iad1`).
+2. Set `SENT_DM_API_KEY` and `SENT_SANDBOX` in Production, and `SENT_WHATSAPP_PROFILE_ID` if a sender profile owns the WhatsApp number.
+3. Use the production address of the project, not the address of one deployment, which can sit behind a Vercel sign in page that Sent cannot pass.
+4. Register the webhook for that address, set `SENT_DM_WEBHOOK_SECRET` and deploy again.
+
+### Render
+
+[`render.yaml`](../render.yaml) is a Blueprint for one Docker web service built from the `Dockerfile`, with `/healthz` as the health check. It asks for `SENT_DM_API_KEY` and `SENT_DM_WEBHOOK_SECRET` and starts with `SENT_SANDBOX` set to `true`. The bot keeps its state in memory, which suits one instance. To share state or keep it over a restart, add a Postgres database and set `DATABASE_URL`: the example bot uses it when it is set.
+
+1. Create the Blueprint from the button and enter the key. Enter any text for the secret.
+2. When the service is live, register the webhook for its address (`https://<service>.onrender.com`), then replace the secret in the dashboard and let Render deploy again.
+
 ## Run it as a container
 
 ```bash
@@ -31,5 +53,6 @@ The image runs the example FAQ bot. It serves `POST /webhooks/sent` and `GET /he
 | `SENT_TEMPLATE_SCOPE` | `profile` (default) or `organization`. Where a template is looked up when sending as a sender profile |
 | `SENT_SANDBOX` | `true` makes Sent validate each send and deliver nothing |
 | `SENT_BASE_URL` | Another API address, such as the offline mock |
+| `POSTGRES_URL` or `DATABASE_URL` | A Postgres database for the state of the example bots. The deployed Vercel bot needs it |
 
 The options of `createSentAdapter` are listed in `src/config.ts`: `acceptProfileEvents`, `defaultChannel`, `defaultCountry`, `smsMaxLength`, `whatsappMaxLength`, `windowFallback`, `templateScope`, `refuseWhenOptedOut`, `forwardKeywords`, `keywords`, `replayToleranceSeconds`, `dedupeTtlMs`, `maxRetries`, `maxBackoffMs`, `historyPageSize`, `historyMaxPages`, `userName`, `logger`.

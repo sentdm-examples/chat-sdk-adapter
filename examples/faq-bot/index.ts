@@ -1,7 +1,7 @@
-import { createMemoryState } from '@chat-adapter/state-memory';
 import { Chat } from 'chat';
 import { createSentAdapter } from '../../src/index.ts';
 import { serveWebhooks } from '../serve.ts';
+import { chooseState } from '../state.ts';
 import { addFaqHandlers } from './bot.ts';
 
 // A WhatsApp reply outside the 24 hour window goes out as an approved template, when SENT_WINDOW_TEMPLATE names one.
@@ -13,7 +13,7 @@ const bot = new Chat({
       ...(template && { windowFallback: { template: { name: template }, parameters: () => ({ customer_name: 'there', business_name: 'Juniper Home Services' }) } }),
     }),
   },
-  state: createMemoryState(),
+  state: chooseState().state,
 });
 addFaqHandlers(bot);
 serveWebhooks(bot, Number(process.env.PORT ?? 3000));

@@ -64,7 +64,7 @@ describe('what must never be in the tree', () => {
   });
 
   test('the key is named only in the adapter, the scripts, the tests, the docs and the settings', () => {
-    const allowed = /^(src\/|scripts\/|tests\/|e2e\/|examples\/|docs\/|\.github\/|README\.md|SECURITY\.md|AGENTS\.md|CONTRIBUTING\.md|\.env\.example|Dockerfile)/;
+    const allowed = /^(src\/|scripts\/|tests\/|e2e\/|examples\/|docs\/|\.github\/|README\.md|SECURITY\.md|AGENTS\.md|CONTRIBUTING\.md|\.env\.example|Dockerfile|render\.yaml)/;
     assert.deepEqual(files().filter((name) => !allowed.test(name) && read(name).includes('SENT_DM_API_KEY')), []);
   });
 

@@ -45,4 +45,6 @@ Which file decides what, and the steps of a text in each direction.
 
 Everything the adapter remembers is in the `StateAdapter` of the `Chat` instance (`sent:seen:*`, `sent:msg:*`, `sent:contact:*`, `sent:inbound:*`), so every instance of a deployment sees the same thing and the state survives a restart with Redis or Postgres. With the memory state a restart forgets it. The window is then read again from Sent's history, and consent is learned again from the next STOP, event or filtered message. Read and write of one record is done under a lock of the state adapter, so two events of one message that arrive together are both kept.
 
+On Vercel the functions share no memory, so the deployed bot (`examples/vercel/bot.ts`, behind `api/webhooks/sent.ts`) takes its state from `createPostgresState` of `@chat-adapter/state-pg`, which reads `POSTGRES_URL`. The console wraps the adapter as `ObservedAdapter`, and with `persist` set it also writes each customer line, bot line and log entry to that state with `appendToList`, so `api/state.ts` on any instance shows what another instance handled. Without a database the route answers 503 instead of answering a retried webhook twice.
+
 The adapter also writes `optedOut` and `optedOutAt` into `thread-state:<threadId>`, the key Chat SDK uses for `thread.state`, so a handler can read them.
