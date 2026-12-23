@@ -16,7 +16,7 @@ import type {
 } from 'chat';
 import { ConsoleLogger, Message, NotImplementedError } from 'chat';
 import { type ResolvedConfig, resolveConfig, type SentAdapterConfig } from './config.js';
-import { OPT_OUT_CODE, SentOptedOutError, SentWindowClosedError, sentErrorDetails } from './errors.js';
+import { isTemplateNotFound, OPT_OUT_CODE, SentOptedOutError, SentTemplateNotFoundError, SentWindowClosedError, sentErrorDetails } from './errors.js';
 import { type ConsentEvent, dedupeKey, type InboundEvent, parseEvent, type StatusEvent, threadChannelOf } from './events.js';
 import { SentFormatConverter } from './format.js';
 import { findLastInbound, readHistory } from './history.js';
@@ -483,13 +483,22 @@ export class SentAdapter implements Adapter<SentThreadId, SentRawMessage> {
       if (typeof value !== 'string') throw new ValidationError(ADAPTER_NAME, `The value of the template variable ${variable} must be a string`);
     }
     const template: TemplateRef = { ...(id && { id }), ...(name && { name }) };
-    const receipt = await this.api.send({
-      to: thread.phone,
-      channel: thread.channel,
-      ...this.header(thread),
-      idempotencyKey: key,
-      template: { ...template, ...(message.parameters && { parameters: message.parameters }) },
-    });
+    const request = { to: thread.phone, channel: thread.channel, idempotencyKey: key, template: { ...template, ...(message.parameters && { parameters: message.parameters }) } };
+    const profileId = this.profileHeader(thread);
+    let receipt: SentSendReceipt;
+    try {
+      receipt = await this.api.send({ ...request, ...(profileId && { profileId }) });
+    } catch (error) {
+      if (!isTemplateNotFound(error)) throw error;
+      // A sender profile sees only its own templates. The organization may have it, and the option says whether to send it as the organization.
+      if (!profileId || this.config.templateScope !== 'organization') throw new SentTemplateNotFoundError(template, profileId ?? null, error as Error);
+      this.logger.warn('The profile does not have the template, so it is sent as the organization (templateScope)', { template, profileId });
+      try {
+        receipt = await this.api.send(request);
+      } catch (again) {
+        throw isTemplateNotFound(again) ? new SentTemplateNotFoundError(template, null, again as Error) : again;
+      }
+    }
     await this.recordSend(thread, threadId, receipt, key);
     return { id: receipt.messageId, threadId, raw: { kind: 'send', receipts: [receipt], template } };
   }

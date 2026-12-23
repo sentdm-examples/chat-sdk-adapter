@@ -16,6 +16,10 @@ The first one does, because a text thread is a direct message. After `thread.sub
 
 The contact has not written on WhatsApp in the last 24 hours. Send an approved template with `postTemplate`, or set `windowFallback`. See [How do I use WhatsApp templates when the window is closed?](how-do-i-use-whatsapp-templates-when-the-window-is-closed.md).
 
+**Why does a template send say Template not found for a profile?**
+
+A sender profile sees only its own templates, so a template of the organization is not found under `x-profile-id`. Create it in the profile, or set `templateScope: 'organization'`. See [Why does my template send say Template not found for a sender profile?](why-does-my-template-send-say-template-not-found-for-a-sender-profile.md).
+
 **Why do I get nothing for texts to the WhatsApp number?**
 
 On many accounts the WhatsApp number belongs to a sender profile, and the events of a profile reach an organization webhook only when the webhook is inheritable. See [How do I register the webhook and use a sender profile?](how-do-i-register-the-webhook-and-use-a-sender-profile.md).

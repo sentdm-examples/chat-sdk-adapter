@@ -18,7 +18,7 @@ The steps a person runs with a real Sent account and a phone, after the automate
 | 4 | Call `POST /api/send` for the thread | `{ ok: false, code: 'BUSINESS_004' }` and no request to Sent |
 | 5 | Text `START` | The thread shows `Opted out: No`. A send goes out again. Sent's own confirmation arrives |
 | 6 | Text the WhatsApp number | The thread `sent:whatsapp:<digits>:<profile id>` appears, with an open window, and the bot's reply arrives in WhatsApp |
-| 7 | With the WhatsApp window closed (24 hours after your last WhatsApp text), post to the thread | `SentWindowClosedError`, or the approved template when `windowFallback` is set. The template arrives |
+| 7 | With the WhatsApp window closed (24 hours after your last WhatsApp text), post to the thread | `SentWindowClosedError`, or the approved template when `windowFallback` is set. The template arrives. As a sender profile, the template must be the profile's own, or `templateScope` must be `organization` |
 | 8 | Read `GET /api/history` for each thread, and Sent's `GET /v3/conversations` | The same messages, in the same order, with the same ids |
 | 9 | Send the webhook a request with a wrong signature, no signature, another secret, and a correct signature that is 15 minutes old | Each answers 401, and nothing is sent |
 

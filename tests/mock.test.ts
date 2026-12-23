@@ -44,6 +44,23 @@ describe('the mock of Sent', () => {
       assert.equal((await fetch(`${mock.url}/v3/me`, { headers: { ...headers, 'x-profile-id': '99999999-8888-4777-8666-555555555555' } })).status, 404);
     }));
 
+  test('a sender profile sees only its own templates: the organization\u2019s template is 404 RESOURCE_002 under x-profile-id', async () => {
+    const secret = makeSecret();
+    const mock = await startMock({ webhookSecret: secret, profileTemplates: [] });
+    try {
+      const body = { to: [PHONE], channel: ['whatsapp'], template: { name: 'support_follow_up', parameters: { customer_name: 'A', business_name: 'B' } } };
+      const asProfile = await send(mock.url, body, { 'x-profile-id': MOCK_PROFILE_ID });
+      assert.equal(asProfile.status, 404);
+      assert.equal(((await asProfile.json()) as { error: { code: string } }).error.code, 'RESOURCE_002');
+      assert.equal((await send(mock.url, body)).status, 202);
+      const list = (await (await fetch(`${mock.url}/v3/templates`, { headers: { ...headers, 'x-profile-id': MOCK_PROFILE_ID } })).json()) as { data: { templates: unknown[] } };
+      assert.equal(list.data.templates.length, 0);
+    } finally {
+      await mock.settle().catch(() => undefined);
+      await mock.close();
+    }
+  });
+
   test('validates the recipient and the content', () =>
     withMock(async (mock) => {
       assert.equal((await send(mock.url, { to: ['12125550142'], channel: ['sms'], text: 'x' })).status, 400);

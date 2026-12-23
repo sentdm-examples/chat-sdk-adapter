@@ -9,6 +9,7 @@ import {
 } from '@chat-adapter/shared';
 import { APIConnectionError, APIError } from '@sentdm/sentdm';
 import { ADAPTER_NAME } from './thread-id.js';
+import type { TemplateRef } from './types.js';
 
 // Sent's reason for an opted out recipient. The sentence is the one of the error catalog (BUSINESS_004).
 export const OPT_OUT_CODE = 'BUSINESS_004';
@@ -50,6 +51,32 @@ const details = new WeakMap<Error, SentErrorDetails>();
 // The HTTP status, Sent's error code and the request id behind an error thrown by this adapter, when there is one.
 export function sentErrorDetails(error: unknown): SentErrorDetails | null {
   return error instanceof Error ? (details.get(error) ?? null) : null;
+}
+
+export const TEMPLATE_NOT_FOUND_CODE = 'RESOURCE_002';
+
+// Whether `error` is Sent's "Template not found" (404, RESOURCE_002) for a send.
+export const isTemplateNotFound = (error: unknown): boolean => error instanceof ResourceNotFoundError && sentErrorDetails(error)?.sentCode === TEMPLATE_NOT_FOUND_CODE;
+
+// Thrown by a template send that Sent answers with "Template not found". A sender profile sees only its own templates: a template of the
+// organization is not found under `x-profile-id`, and `inherit_templates` and `allow_template_sharing` are accepted and ignored by Sent.
+export class SentTemplateNotFoundError extends ResourceNotFoundError {
+  readonly template: TemplateRef;
+  readonly profileId: string | null;
+
+  constructor(template: TemplateRef, profileId: string | null, cause?: Error) {
+    super(ADAPTER_NAME, 'template', template.name ?? template.id);
+    this.name = 'SentTemplateNotFoundError';
+    Object.defineProperty(this, 'code', { value: TEMPLATE_NOT_FOUND_CODE, enumerable: true });
+    this.template = template;
+    this.profileId = profileId;
+    const which = template.name ? `"${template.name}"` : (template.id ?? 'the template');
+    this.message = profileId
+      ? `${TEMPLATE_NOT_FOUND_CODE}: Template ${which} was not found for the sender profile ${profileId}. A sender profile sees only its own templates and never the organization's, so create the template in the profile, or set templateScope: 'organization' to send it as the organization.`
+      : `${TEMPLATE_NOT_FOUND_CODE}: Template ${which} was not found. Check its name or id with GET /v3/templates, and that it is approved.`;
+    const known = cause ? sentErrorDetails(cause) : null;
+    details.set(this, known ?? { status: 404, sentCode: TEMPLATE_NOT_FOUND_CODE, requestId: null });
+  }
 }
 
 const asRecord = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {});

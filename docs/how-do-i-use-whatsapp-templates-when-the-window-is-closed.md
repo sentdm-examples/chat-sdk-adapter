@@ -28,7 +28,7 @@ await adapter.postTemplate(
 );
 ```
 
-Name the template by `id` or by `name`, one of the two, and give a value for every variable it declares. A missing variable or an unknown template is refused by Sent with its code in the error message. A template needs no open window and is not refused on a closed one. On SMS it also opens the conversation with a contact who has not replied.
+Name the template by `id` or by `name`, one of the two, and give a value for every variable it declares. A missing variable is refused by Sent with its code in the error message. An unknown template is a `SentTemplateNotFoundError` (`RESOURCE_002`). On a sender profile that usually means the template belongs to the organization: see [Why does my template send say Template not found for a sender profile?](why-does-my-template-send-say-template-not-found-for-a-sender-profile.md). A template needs no open window and is not refused on a closed one. On SMS it also opens the conversation with a contact who has not replied.
 
 ## Bridging a closed window automatically
 

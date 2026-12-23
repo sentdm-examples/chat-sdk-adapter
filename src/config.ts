@@ -34,6 +34,10 @@ export interface SentAdapterConfig {
   whatsappMaxLength?: number;
   // What to send when a WhatsApp reply meets a closed 24 hour window. Without it `postMessage` throws SentWindowClosedError.
   windowFallback?: WindowFallback;
+  // Where a template is looked up when the adapter sends as a sender profile. 'profile' (default): in the profile only, because a profile sees only its
+  // own templates, and a template that is not there is a SentTemplateNotFoundError. 'organization': the send is made again as the organization when the
+  // profile does not have the template. Default: SENT_TEMPLATE_SCOPE.
+  templateScope?: 'profile' | 'organization';
   // Refuse to send to a contact who opted out. Default: true. false leaves the decision to Sent, which filters the message.
   refuseWhenOptedOut?: boolean;
   // Pass STOP, START and HELP texts to the handlers of the bot. Default: false, because Sent's consent engine answers them.
@@ -59,7 +63,8 @@ export interface SentAdapterConfig {
   sleep?: (ms: number) => Promise<void>;
 }
 
-export interface ResolvedConfig extends Omit<SentAdapterConfig, 'webhookSecret' | 'acceptProfileEvents'> {
+export interface ResolvedConfig extends Omit<SentAdapterConfig, 'webhookSecret' | 'acceptProfileEvents' | 'templateScope'> {
+  templateScope: 'profile' | 'organization';
   webhookSecrets: string[];
   acceptProfiles: boolean | ReadonlySet<string>;
   userName: string;
@@ -86,8 +91,11 @@ export function resolveConfig(config: SentAdapterConfig = {}, env: Record<string
     if (value !== undefined && (!Number.isInteger(value) || value < 2)) throw new ValidationError(ADAPTER_NAME, `${name} must be an integer of at least 2`);
   }
   if (config.historyPageSize !== undefined && config.historyPageSize > 100) throw new ValidationError(ADAPTER_NAME, 'historyPageSize is at most 100, the page size Sent allows');
+  const templateScope = config.templateScope ?? env.SENT_TEMPLATE_SCOPE?.trim().toLowerCase() ?? 'profile';
+  if (templateScope !== 'profile' && templateScope !== 'organization') throw new ValidationError(ADAPTER_NAME, "templateScope is 'profile' or 'organization'");
   return {
     ...config,
+    templateScope,
     ...(apiKey !== undefined && { apiKey }),
     ...(profileId !== undefined && { profileId }),
     ...(accountId !== undefined && { accountId }),

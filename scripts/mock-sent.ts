@@ -14,6 +14,8 @@ import { signPayload } from '../src/signature.ts';
 //   GET  /v3/conversations            every message of the account, newest first (page, page_size)
 //   GET  /v3/templates, GET /v3/webhooks
 //
+// MOCK_PROFILE_TEMPLATES (names, comma separated, empty for none) sets the templates the sender profiles have of their own when it runs alone.
+//
 // Control routes (not part of Sent):
 //   POST /mock/inbound   a text from a contact: {from, text, channel, account, at, times}. STOP and START change consent as Sent does, and
 //                        Sent's own reply to the keyword is recorded. `times` posts the event again, as a retry would.
@@ -93,7 +95,9 @@ export interface MockOptions {
   orgId?: string;
   // Sender profiles of the organization. Default: one.
   profiles?: { id: string; name: string }[];
-  // The number that receives texts, per account.
+  // The names of the templates that the sender profiles have of their own. A profile sees only its own templates, as on Sent: the others belong to
+  // the organization and answer 404 RESOURCE_002 under x-profile-id. Default: support_follow_up.
+  profileTemplates?: string[];
   now?: () => number;
   // The time between two statuses of an accepted send. Default 120 ms.
   stepMs?: number;
@@ -151,6 +155,7 @@ export function createMock(options: MockOptions): MockSent {
   const orgId = options.orgId ?? MOCK_ORG_ID;
   const profiles = options.profiles ?? [{ id: MOCK_PROFILE_ID, name: "Kevin's Donuts LLC" }];
   const stepMs = options.stepMs ?? 120;
+  const profileTemplates = new Set(options.profileTemplates ?? ['support_follow_up']);
   let offset = 0;
   const clock = () => (options.now ? options.now() : Date.now() + offset);
   const hook = { url: options.webhookUrl ?? '', secret: options.webhookSecret, version: options.webhookVersion ?? 2 };
@@ -488,7 +493,7 @@ export function createMock(options: MockOptions): MockSent {
     }
     if (method === 'GET' && path === '/v3/templates') {
       log();
-      return send(200, envelope({ templates: templates.map((t) => ({ id: t.id, name: t.name, status: 'APPROVED', variables: t.variables })), pagination: { page: 1, page_size: 100, has_more: false } }));
+      return send(200, envelope({ templates: templates.filter((t) => account === orgId || profileTemplates.has(t.name)).map((t) => ({ id: t.id, name: t.name, status: 'APPROVED', variables: t.variables })), pagination: { page: 1, page_size: 100, has_more: false } }));
     }
     if (method === 'GET' && path === '/v3/webhooks') {
       log();
@@ -509,9 +514,10 @@ export function createMock(options: MockOptions): MockSent {
       const channel = Array.isArray(body.channel) && typeof body.channel[0] === 'string' ? body.channel[0] : 'sent';
       const templateRef = record(body.template);
       const text = typeof body.text === 'string' ? body.text : null;
-      const template = templates.find((t) => t.id === templateRef.id || t.name === templateRef.name);
+      const template = templates.find((t) => (t.id === templateRef.id || t.name === templateRef.name) && (account === orgId || profileTemplates.has(t.name)));
       if ((text === null) === (Object.keys(templateRef).length === 0) || (text === null && !template) || (text !== null && text.trim() === '')) {
-        const f = failure(text === null && Object.keys(templateRef).length > 0 ? 404 : 400, text === null && Object.keys(templateRef).length > 0 ? 'RESOURCE_001' : 'VALIDATION_001', 'Send either text or a known template');
+        const unknown = text === null && Object.keys(templateRef).length > 0;
+        const f = unknown ? failure(404, 'RESOURCE_002', 'Template not found') : failure(400, 'VALIDATION_001', 'Send either text or a known template');
         return send(f.status, f.body);
       }
       if (template) {
@@ -577,6 +583,6 @@ export async function startMock(options: MockOptions): Promise<MockSent> {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const secret = process.env.MOCK_WEBHOOK_SECRET ?? Buffer.from('mock-webhook-secret-for-the-demo').toString('base64');
-  const mock = await startMock({ port: Number(process.env.MOCK_PORT ?? 4010), webhookUrl: process.env.MOCK_WEBHOOK_URL ?? 'http://127.0.0.1:3000/webhooks/sent', webhookSecret: secret });
+  const mock = await startMock({ port: Number(process.env.MOCK_PORT ?? 4010), webhookUrl: process.env.MOCK_WEBHOOK_URL ?? 'http://127.0.0.1:3000/webhooks/sent', webhookSecret: secret, ...(process.env.MOCK_PROFILE_TEMPLATES !== undefined && { profileTemplates: process.env.MOCK_PROFILE_TEMPLATES.split(',').filter((name) => name !== '') }) });
   console.log(`Mock of Sent on ${mock.url} (key ${MOCK_API_KEY}), posting to ${process.env.MOCK_WEBHOOK_URL ?? 'http://127.0.0.1:3000/webhooks/sent'}`);
 }

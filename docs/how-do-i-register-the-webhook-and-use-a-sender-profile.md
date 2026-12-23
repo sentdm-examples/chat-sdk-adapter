@@ -32,7 +32,7 @@ createSentAdapter({
 });
 ```
 
-Consent and the WhatsApp window belong to an account: a contact who sent STOP to the organization's number has not opted out of the profile's, because Sent keeps a contact per account.
+Templates belong to an account too: a profile sees only its own, see [Why does my template send say Template not found for a sender profile?](why-does-my-template-send-say-template-not-found-for-a-sender-profile.md). Consent and the WhatsApp window belong to an account: a contact who sent STOP to the organization's number has not opted out of the profile's, because Sent keeps a contact per account.
 
 ## Check it
 

@@ -10,6 +10,7 @@ What the adapter does not do. It is written for someone deciding what to add bef
 - It does not choose a channel for you. A thread has one channel, and a send never falls back to another. Sent's automatic routing is not used.
 - Sent's conversation rule for SMS and RCS (a contact who ever replied, or a template in the last 7 days) is decided by Sent when the message is sent. The adapter does not predict it. A blocked message shows up as a `BLOCKED` status with its code.
 - The history is read from `GET /v3/conversations`, which lists the whole account newest first. A read pages through at most `historyMaxPages` pages, so an old message of a busy account may be out of reach, and a forward read serves the newest messages that the page budget covers, oldest first.
+- A template is looked up in the account of the send. A sender profile sees only its own templates, so the adapter cannot send an organization template as a profile. With `templateScope: 'organization'` it sends that template as the organization instead.
 - Consent and the WhatsApp window are kept per account. A contact who opted out of the organization's number is not marked as opted out of a sender profile's number.
 - The adapter reads the keywords you list in `keywords`. It does not read the keywords of the Sent dashboard.
 - A read of one record and its write are done under a lock of the state adapter. The lock is as strong as the state adapter's: the memory state locks inside one process only.

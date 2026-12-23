@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { AdapterError, AdapterRateLimitError, AuthenticationError, NetworkError, ResourceNotFoundError, ValidationError } from '@chat-adapter/shared';
 import { NotImplementedError } from 'chat';
-import { sentErrorDetails, SentWindowClosedError } from '../src/index.ts';
+import { sentErrorDetails, SentTemplateNotFoundError, SentWindowClosedError } from '../src/index.ts';
+import { resolveConfig } from '../src/config.ts';
 import { inboundBody, makeRig, PHONE, PROFILE, type Rig } from './helpers.ts';
 
 async function withRig(run: (rig: Rig) => Promise<void>, options: Parameters<typeof makeRig>[0] = {}): Promise<void> {
@@ -415,6 +416,115 @@ describe('templates', () => {
     withRig(async (rig) => {
       await assert.rejects(rig.adapter.postTemplate(SMS, { template: { name: 'nope' }, parameters: {} }), (error: unknown) => error instanceof ResourceNotFoundError && sentErrorDetails(error)?.status === 404);
     }));
+});
+
+describe('templates and sender profiles', () => {
+  const args = { template: { name: 'support_follow_up' }, parameters: { customer_name: 'Maya', business_name: 'Juniper Home Services' } };
+  const WA_PROFILE = `${WA}:${PROFILE}`;
+  // A profile that has no template of its own: support_follow_up belongs to the organization, as on a real account.
+  const noProfileTemplates = { mock: { profileTemplates: [] as string[] } };
+
+  test('a profile sees only its own templates: the send is a SentTemplateNotFoundError that says what to do, after one request', () =>
+    withRig(
+      async (rig) => {
+        await assert.rejects(rig.adapter.postTemplate(WA, args), (error: unknown) => {
+          assert.ok(error instanceof SentTemplateNotFoundError);
+          assert.ok(error instanceof ResourceNotFoundError);
+          assert.equal(error.code, 'RESOURCE_002');
+          assert.equal(error.profileId, PROFILE);
+          assert.deepEqual(error.template, { name: 'support_follow_up' });
+          assert.match(error.message, /RESOURCE_002: Template "support_follow_up" was not found for the sender profile/);
+          assert.match(error.message, /create the template in the profile/);
+          assert.match(error.message, /templateScope: 'organization'/);
+          assert.equal(sentErrorDetails(error)?.status, 404);
+          assert.equal(sentErrorDetails(error)?.sentCode, 'RESOURCE_002');
+          return true;
+        });
+        const attempts = posts(rig);
+        assert.equal(attempts.length, 1);
+        assert.equal(attempts[0]?.profileId, PROFILE);
+        assert.equal(outbound(rig).length, 0);
+      },
+      { ...noProfileTemplates, adapter: { profileId: PROFILE } },
+    ));
+
+  test('with templateScope organization the send is made again as the organization, with the same key, and one message goes out', () =>
+    withRig(
+      async (rig) => {
+        const result = await rig.adapter.postTemplate(WA, args, { idempotencyKey: 'scope-1' });
+        const attempts = posts(rig);
+        assert.deepEqual(attempts.map((r) => [r.profileId, r.idempotencyKey]), [[PROFILE, 'scope-1'], [null, 'scope-1']]);
+        assert.equal(outbound(rig).length, 1);
+        assert.equal(outbound(rig)[0]?.customer_id, rig.mock.orgId);
+        assert.equal(outbound(rig)[0]?.template_name, 'support_follow_up');
+        assert.equal(result.id, outbound(rig)[0]?.id);
+        assert.equal(result.raw.kind === 'send' && result.raw.template?.name, 'support_follow_up');
+      },
+      { ...noProfileTemplates, adapter: { profileId: PROFILE, templateScope: 'organization' } },
+    ));
+
+  test('the organization scope is not used when the profile has the template', () =>
+    withRig(
+      async (rig) => {
+        await rig.adapter.postTemplate(WA, args);
+        assert.deepEqual(posts(rig).map((r) => r.profileId), [PROFILE]);
+        assert.equal(outbound(rig)[0]?.customer_id, PROFILE);
+      },
+      { adapter: { profileId: PROFILE, templateScope: 'organization' } },
+    ));
+
+  test('if the organization does not have the template either, the error names no profile', () =>
+    withRig(
+      async (rig) => {
+        await assert.rejects(rig.adapter.postTemplate(WA, { template: { name: 'nobody_has_this' } }), (error: unknown) => error instanceof SentTemplateNotFoundError && error.profileId === null && /Check its name or id/.test(error.message));
+        assert.equal(posts(rig).length, 2);
+      },
+      { ...noProfileTemplates, adapter: { profileId: PROFILE, templateScope: 'organization' } },
+    ));
+
+  test('without a profile an unknown template is the same typed error, with advice about the name, and no second request', () =>
+    withRig(async (rig) => {
+      await assert.rejects(rig.adapter.postTemplate(SMS, { template: { name: 'nope' }, parameters: {} }), (error: unknown) => error instanceof SentTemplateNotFoundError && error.profileId === null && /GET \/v3\/templates/.test(error.message));
+      assert.equal(posts(rig).length, 1);
+    }));
+
+  test('a profile thread of an organization bot is treated the same way', () =>
+    withRig(
+      async (rig) => {
+        await assert.rejects(rig.adapter.postTemplate(WA_PROFILE, args), (error: unknown) => error instanceof SentTemplateNotFoundError && error.profileId === PROFILE);
+        assert.equal(posts(rig).at(-1)?.profileId, PROFILE);
+      },
+      { ...noProfileTemplates, adapter: { acceptProfileEvents: true } },
+    ));
+
+  const fallback = { template: { name: 'support_follow_up' }, parameters: { customer_name: 'there', business_name: 'Juniper' } };
+
+  test('windowFallback on a closed window meets the same error when the profile has no such template', () =>
+    withRig(
+      async (rig) => {
+        await assert.rejects(rig.adapter.postMessage(WA, 'Your order shipped'), SentTemplateNotFoundError);
+        assert.equal(outbound(rig).length, 0);
+      },
+      { ...noProfileTemplates, adapter: { profileId: PROFILE, windowFallback: fallback } },
+    ));
+
+  test('and with templateScope organization the closed window is bridged by the organization\u2019s template', () =>
+    withRig(
+      async (rig) => {
+        const sent = await rig.adapter.postMessage(WA, 'Your order shipped');
+        assert.equal(sent.raw.kind === 'send' && sent.raw.template?.name, 'support_follow_up');
+        assert.equal(outbound(rig).at(-1)?.template_name, 'support_follow_up');
+        assert.equal(outbound(rig).at(-1)?.customer_id, rig.mock.orgId);
+      },
+      { ...noProfileTemplates, adapter: { profileId: PROFILE, templateScope: 'organization', windowFallback: fallback } },
+    ));
+
+  test('the setting is read from SENT_TEMPLATE_SCOPE and checked', () => {
+    assert.equal(resolveConfig({ apiKey: 'k' }, {}).templateScope, 'profile');
+    assert.equal(resolveConfig({ apiKey: 'k' }, { SENT_TEMPLATE_SCOPE: 'Organization' }).templateScope, 'organization');
+    assert.equal(resolveConfig({ apiKey: 'k', templateScope: 'profile' }, { SENT_TEMPLATE_SCOPE: 'organization' }).templateScope, 'profile');
+    assert.throws(() => resolveConfig({ apiKey: 'k' }, { SENT_TEMPLATE_SCOPE: 'everywhere' }), ValidationError);
+  });
 });
 
 describe('the profile header', () => {

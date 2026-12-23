@@ -35,6 +35,7 @@ More detail is in [architecture](docs/architecture.md), [security](docs/security
 - [How do I use WhatsApp templates when the window is closed?](docs/how-do-i-use-whatsapp-templates-when-the-window-is-closed.md)
 - [How do I register the webhook and use a sender profile?](docs/how-do-i-register-the-webhook-and-use-a-sender-profile.md)
 - [How do I handle STOP and START?](docs/how-do-i-handle-stop-and-start.md)
+- [Why does my template send say Template not found for a sender profile?](docs/why-does-my-template-send-say-template-not-found-for-a-sender-profile.md)
 - [How do I test a Chat SDK bot without a Sent account?](docs/how-do-i-test-a-chat-sdk-bot-without-a-sent-account.md)
 
 ## What it does
@@ -148,7 +149,7 @@ chat-sdk-adapter/
 ├── .github/                                 CI, CodeQL, dependency review, Dependabot
 │   └── workflows/                           ci, codeql and dependency review
 ├── docs/                                    Guides, reference and the testing record
-│   ├── how-*.md                             Pages that answer one question each
+│   ├── how-*.md, why-*.md                   Pages that answer one question each
 │   ├── architecture.md, security.md         Which file decides what, and what the code checks
 │   ├── going-live.md, faq.md                Real numbers, and common questions
 │   ├── limitations.md                       What the adapter does not do
@@ -202,9 +203,10 @@ npm run check    # typecheck, lint, prose lint, tests, dependency audit
 npm run e2e      # Playwright on Chrome against the offline demo
 ```
 
-- `npm test`: 436 unit and integration tests pass. They run the real adapter with Chat SDK, the Sent SDK and signed webhooks against the mock of Sent: signature vectors, replay and duplicates, out of order statuses, thread ids, the 24 hour window, templates, STOP, profile headers, error mapping, idempotency, 429 backoff, splitting at 1600 characters with emoji, and E.164, plus guards that fail on a secret, a key or a real number in the tree.
+- `npm test`: 446 unit and integration tests pass. They run the real adapter with Chat SDK, the Sent SDK and signed webhooks against the mock of Sent: signature vectors, replay and duplicates, out of order statuses, thread ids, the 24 hour window, templates, STOP, profile headers, error mapping, idempotency, 429 backoff, splitting at 1600 characters with emoji, and E.164, plus guards that fail on a secret, a key or a real number in the tree.
 - Playwright on Chrome: 31 tests pass in CI, at desktop width and at 390 by 844 with touch, with an axe scan of every page and state (no rule switched off), keyboard checks and checks that a contact's text stays text.
 - Firefox, WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset in CI, with no retries.
+- A live session through Sent with one handset covered an idempotent send with delivery receipts, message history, and forged and replayed webhooks.
 - CI: `build`, `e2e (chrome)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
 
 Every run, date, count, price and duration is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.

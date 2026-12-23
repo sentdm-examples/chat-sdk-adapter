@@ -1,6 +1,6 @@
 export { createSentAdapter, SentAdapter } from './adapter.js';
 export type { ResolvedConfig, SentAdapterConfig } from './config.js';
-export { OPT_OUT_CODE, OPT_OUT_REASON, SentOptedOutError, SentWindowClosedError, TEMPLATE_REQUIRED_CODE, type SentErrorDetails, sentErrorDetails } from './errors.js';
+export { OPT_OUT_CODE, OPT_OUT_REASON, SentOptedOutError, SentTemplateNotFoundError, SentWindowClosedError, TEMPLATE_REQUIRED_CODE, type SentErrorDetails, sentErrorDetails } from './errors.js';
 export { SentFormatConverter } from './format.js';
 export { DEFAULT_HELP_KEYWORDS, DEFAULT_OPT_IN_KEYWORDS, DEFAULT_OPT_OUT_KEYWORDS, type KeywordOptions } from './keywords.js';
 export { type CountryCode, isE164, normalizePhone } from './phone.js';
