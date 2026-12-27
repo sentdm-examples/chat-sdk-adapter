@@ -35,3 +35,7 @@ The key and the signing secret come from the options or the environment and are 
 ## The console
 
 `examples/console` binds to 127.0.0.1 by default. It has no sign in, because it is a development tool: it shows texts, and in live mode it can send through `/api/send`. Do not expose it. The Docker image runs the FAQ bot, which serves `/webhooks/sent` and `/healthz` only.
+
+A page that is open in the browser of the person who runs the console cannot drive it. A request that changes something must be JSON, which a form on another site cannot send, and its `Origin` must be the console itself. A request whose `Host` is not `localhost`, `127.0.0.1` or `[::1]` is refused, so a name rebound to the machine gets nothing. Every answer carries `X-Content-Type-Options`, `Referrer-Policy` and a `Content-Security-Policy` that allows the console's own script, styles and font only, with no inline script or style. In live mode the state the page reads holds the number masked, in the thread label, the phone and the log, and a thread is named by a handle that is not the number.
+
+On Vercel the page is static and public, so `/api/state` is locked with `SENT_CONSOLE_TOKEN` (see [going live](going-live.md#vercel)): the token is compared in constant time, without it the console is off, and `vercel.json` sends the same headers. The webhook route is not locked, because its signature is its lock.

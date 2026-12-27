@@ -2,7 +2,24 @@
 const $ = (id) => document.getElementById(id);
 // `follow` keeps the view on the thread with the newest activity until somebody picks a thread by hand.
 const present = new URLSearchParams(location.search).get('view') === 'present';
-const state = { data: null, selected: null, follow: true, twice: false, sending: false };
+const state = { data: null, selected: null, follow: true, twice: false, sending: false, polling: null, locked: false, pollError: '', actionError: '' };
+
+// A deployed console is locked with a token. It is passed in the part of the address after the #, which no server sees or logs: /#token=<value>.
+// The page keeps it for this tab and removes it from the address.
+let token = '';
+try {
+  const given = new URLSearchParams(location.hash.slice(1)).get('token');
+  if (given) {
+    sessionStorage.setItem('console-token', given);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  token = sessionStorage.getItem('console-token') ?? '';
+} catch {
+  // Storage can be switched off. The token is then needed in the address on each load.
+}
+
+// What a developer asks of a thread on screen, from the business and not from the customer.
+const FOLLOW_UP = 'Your visit is confirmed for tomorrow at 9:30am.';
 
 const hhmmss = (ms) => new Date(ms).toISOString().slice(11, 19);
 const GOOD = new Set(['DELIVERED', 'READ']);
@@ -15,9 +32,37 @@ function el(tag, className, text) {
   return node;
 }
 
+// Every call either gives back the JSON the server sent or throws an Error with a sentence for the page to show.
 async function call(path, body) {
-  const response = await fetch(path, body === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  return response.json();
+  const headers = { ...(body !== undefined && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) };
+  let response;
+  try {
+    response = await fetch(path, { method: body === undefined ? 'GET' : 'POST', headers, ...(body !== undefined && { body: JSON.stringify(body) }) });
+  } catch {
+    throw new Error('Cannot reach the server.');
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(data.error ?? `The server answered ${response.status}.`), { status: response.status });
+  return data;
+}
+
+// One notice at the top of the page: what the last action did if it failed, else what is wrong with the connection.
+function showNotice() {
+  const box = $('notice');
+  const text = state.actionError || state.pollError;
+  if (box.textContent !== text) box.textContent = text;
+  box.hidden = text === '';
+  document.body.classList.toggle('unavailable', state.data === null && state.pollError !== '');
+}
+
+async function act(failure, work) {
+  try {
+    await work();
+    state.actionError = '';
+  } catch (error) {
+    state.actionError = `${failure} ${error.message}`;
+  }
+  showNotice();
 }
 
 function windowText(window, now) {
@@ -100,7 +145,7 @@ function renderFacts(thread, data) {
     if (thread.channel === 'whatsapp') addFact(list, 'WhatsApp window', windowText(thread.window, data.now), '', 'window');
     return;
   }
-  addFact(list, 'Thread', thread.threadId, 'mono', 'thread-id');
+  addFact(list, 'Thread', thread.threadLabel ?? thread.threadId, 'mono', 'thread-id');
   addFact(list, 'Channel', thread.channel === 'whatsapp' ? 'WhatsApp' : 'SMS', '', 'channel');
   addFact(list, 'Account', thread.profileId ? `Sender profile ${thread.profileId.slice(0, 8)}` : 'Organization', '', 'account');
   addFact(list, 'Opted out', thread.optedOut ? `Yes, since ${hhmmss(Date.parse(thread.optedOutAt))} UTC` : 'No', '', 'opted-out');
@@ -154,34 +199,57 @@ function draw() {
   $('live-panel').hidden = demo;
   renderThreads(data);
   const thread = data.threads.find((t) => t.threadId === state.selected) ?? null;
+  $('followup').disabled = !thread;
   renderMessages(thread);
   renderFacts(thread, data);
   renderLog(data);
 }
 
-async function refresh() {
+async function load() {
   try {
     state.data = await call('/api/state');
+    state.pollError = '';
     draw();
-  } catch {
-    // The server may be restarting. The next poll tries again.
+  } catch (error) {
+    // A locked console stays locked until the page is opened with the token, so there is no point in asking again.
+    state.locked = error.status === 401 || error.status === 403;
+    state.pollError = state.data && !state.locked ? `${error.message} What is shown may be out of date, and the page keeps trying.` : error.message;
+  }
+  showNotice();
+}
+
+// A refresh after an action waits for a poll that is already on its way and then reads again, so that it shows what the action did.
+async function refresh() {
+  if (state.polling) await state.polling;
+  state.polling = load();
+  try {
+    await state.polling;
+  } finally {
+    state.polling = null;
   }
 }
 
+// Returns whether the text was sent. A text that was not sent is given back to the caller, so that it is not lost.
 async function sendText(text) {
-  if (state.sending || text.trim() === '') return;
+  if (state.sending || text.trim() === '') return true;
   state.sending = true;
   const channel = document.querySelector('input[name="channel"]:checked').value;
   const times = state.twice ? 2 : 1;
   state.twice = false;
   $('twice').setAttribute('aria-pressed', 'false');
-  try {
-    await call('/api/demo/inbound', { text, channel, times });
-  } finally {
-    state.sending = false;
-  }
+  let sent = true;
+  await act('The text was not sent.', async () => {
+    try {
+      await call('/api/demo/inbound', { text, channel, times });
+    } catch (error) {
+      sent = false;
+      throw error;
+    }
+  });
+  state.sending = false;
   state.follow = true;
   await refresh();
+  return sent;
 }
 
 function bind() {
@@ -190,7 +258,7 @@ function bind() {
     const input = $('text');
     const text = input.value;
     input.value = '';
-    await sendText(text);
+    if (!(await sendText(text)) && input.value === '') input.value = text;
     input.focus();
   });
   for (const button of document.querySelectorAll('#ideas button')) {
@@ -206,18 +274,35 @@ function bind() {
     state.twice = !state.twice;
     $('twice').setAttribute('aria-pressed', String(state.twice));
   });
-  $('skip').addEventListener('click', async () => {
-    await call('/api/demo/clock', { advanceMs: 25 * 3600 * 1000 });
-    await refresh();
-  });
-  $('reset').addEventListener('click', async () => {
-    await call('/api/demo/reset', {});
-    state.selected = null;
-    state.follow = true;
-    await refresh();
-  });
+  $('skip').addEventListener('click', () =>
+    act('The clock was not moved.', async () => {
+      await call('/api/demo/clock', { advanceMs: 25 * 3600 * 1000 });
+      await refresh();
+    }),
+  );
+  $('followup').addEventListener('click', () =>
+    act('The follow up was not sent.', async () => {
+      const thread = state.data?.threads.find((t) => t.threadId === state.selected);
+      if (!thread) return;
+      const result = await call('/api/send', { threadId: thread.threadId, text: FOLLOW_UP });
+      await refresh();
+      if (!result.ok) throw new Error(`The adapter refused it: ${result.message}`);
+    }),
+  );
+  $('reset').addEventListener('click', () =>
+    act('The demo was not reset.', async () => {
+      await call('/api/demo/reset', {});
+      state.selected = null;
+      state.follow = true;
+      await refresh();
+    }),
+  );
 }
 
 bind();
-refresh();
-setInterval(refresh, 600);
+// A poll every 600 ms while all is well, every 3 s while the server is away, and none while the console is locked.
+async function poll() {
+  await refresh();
+  if (!state.locked) setTimeout(poll, state.pollError ? 3000 : 600);
+}
+poll();

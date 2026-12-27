@@ -13,7 +13,7 @@ interface State {
 
 async function withDemo(run: (app: RunningConsole, call: (path: string, body?: unknown) => Promise<unknown>) => Promise<void>, bot: 'faq' | 'echo' = 'faq') {
   const app = await startConsole({ mode: 'demo', bot, port: 0, stepMs: 15 }, {});
-  const call = async (path: string, body?: unknown) => (await fetch(`${app.url}${path}`, body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) })).json();
+  const call = async (path: string, body?: unknown) => (await fetch(`${app.url}${path}`, body === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
   try {
     await run(app, call);
   } finally {
@@ -181,7 +181,7 @@ describe('the demo console', () => {
     const mock = await startMock({ webhookSecret: secret, stepMs: 5 });
     const app = await startConsole({ mode: 'live', bot: 'faq', port: 0 }, { SENT_DM_API_KEY: MOCK_API_KEY, SENT_DM_WEBHOOK_SECRET: secret, SENT_BASE_URL: mock.url, SENT_WHATSAPP_PROFILE_ID: MOCK_PROFILE_ID });
     try {
-      assert.equal((await fetch(`${app.url}/api/demo/inbound`, { method: 'POST', body: '{"text":"x"}' })).status, 404);
+      assert.equal((await fetch(`${app.url}/api/demo/inbound`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"text":"x"}' })).status, 404);
       const state = (await (await fetch(`${app.url}/api/state`)).json()) as State;
       assert.equal(state.mode, 'live');
       // The signed webhook of the mock reaches the live console, which hides all but the last four digits.

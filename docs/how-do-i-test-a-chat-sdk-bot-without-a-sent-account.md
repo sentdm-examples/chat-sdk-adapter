@@ -15,8 +15,8 @@ Simulated: Sent. `scripts/mock-sent.ts` answers the v3 API shapes the adapter us
 3. Send `SERVICES`. The answer is longer than 1600 characters, so it goes out as two texts.
 4. Press Deliver the next text twice, and send a text. The customer's text shows once and the bot answers once.
 5. Send on WhatsApp. It is a separate thread, from the sender profile of the mock, with an open window.
-6. Press Skip 25 hours. The window turns to `Closed`. Send a text on WhatsApp again, which opens it, or let the bot answer into a closed window and see the approved template go out.
-7. Press Text STOP. The thread shows `Opted out: Yes`, and a send is refused with `BUSINESS_004`. Text START to clear it.
+6. Press Skip 25 hours. The window turns to `Closed`. Press Send a follow up: it is a text from the business, sent through the adapter to the thread on screen. On WhatsApp with the window closed it goes out as the approved template, and the log says so. Or send a text on WhatsApp again, which opens the window.
+7. Press Text STOP. The thread shows `Opted out: Yes`. Press Send a follow up: the adapter refuses it with `BUSINESS_004`, the page says so, and nothing reaches Sent. Text START to clear it.
 
 ## Using the mock in your own tests
 

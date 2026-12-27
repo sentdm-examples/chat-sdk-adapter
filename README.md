@@ -55,6 +55,7 @@ export const bot = new Chat({
   userName: 'my-bot',
   adapters: { sent: createSentAdapter() }, // reads SENT_DM_API_KEY and SENT_DM_WEBHOOK_SECRET
   state: createMemoryState(),
+  concurrency: 'queue', // a customer who sends two texts in a row gets both answered
 });
 
 bot.onNewMention(async (thread, message) => {
@@ -62,10 +63,13 @@ bot.onNewMention(async (thread, message) => {
   await thread.post(`Hi, you said: ${message.text}`);
 });
 
-bot.onSubscribedMessage(async (thread, message) => {
+bot.onSubscribedMessage(async (thread, message, context) => {
+  for (const earlier of context?.skipped ?? []) await thread.post(`You said: ${earlier.text}`);
   await thread.post(`You said: ${message.text}`);
 });
 ```
+
+Without `concurrency: 'queue'`, Chat SDK drops a text that arrives while the handler of its thread is still running, and a customer who sends two texts in a row gets one answer. With it, the handler runs again for the latest text and gets the ones in between as `context.skipped`.
 
 Route `POST /webhooks/sent` to `bot.webhooks.sent(request, { waitUntil })`, and register that address with Sent: [How do I receive replies in a Chat SDK bot?](docs/how-do-i-receive-replies-in-a-chat-sdk-bot.md).
 
@@ -140,7 +144,7 @@ The screenshots are from `npm run demo`, so they show the local stand in for Sen
 **`SENT_SANDBOX` is `true` in the Render blueprint and in the Vercel button, so a first deploy delivers nothing: Sent checks each reply and reports it as simulated. Set it to `false` when you are ready.**
 
 - Render builds the [`Dockerfile`](Dockerfile) as one always on web service that runs the FAQ bot, checks `/healthz`, and asks for the Sent key and the webhook secret. [`render.yaml`](render.yaml) holds the choices. The bot keeps its state in memory, which suits one instance. Add a Postgres database and set `DATABASE_URL` to share state or keep it over a restart.
-- Vercel runs the bot as functions: `POST /webhooks/sent` and `GET /healthz`, with the console page as static files. Functions share no memory, so the button adds a Neon Postgres database through the Vercel integration, and the bot keeps its duplicate keys, message states, consent and the console's threads there. Without a database the route answers 503 and says why. [`vercel.json`](vercel.json) holds the region and the rewrites.
+- Vercel runs the bot as functions: `POST /webhooks/sent` and `GET /healthz`, with the console page as static files. Functions share no memory, so the button adds a Neon Postgres database through the Vercel integration, and the bot keeps its duplicate keys, message states, consent and the console's threads there. Without a database the route answers 503 and says why. The console page shows what customers wrote, so it is locked: set `SENT_CONSOLE_TOKEN` to a long random value and open `https://<project>.vercel.app/#token=<value>`. [`vercel.json`](vercel.json) holds the region, the rewrites and the security headers.
 - Docker runs anywhere:
 
 ```bash
@@ -225,13 +229,14 @@ chat-sdk-adapter/
 ## Testing
 
 ```bash
-npm test         # unit and integration tests against the mock of Sent
-npm run check    # typecheck, lint, prose lint, tests, dependency audit
-npm run e2e      # Playwright on Chrome against the offline demo
+npm test                        # unit and integration tests against the mock of Sent
+npm run check                   # typecheck, lint, prose lint, tests, dependency audit
+npx playwright install chromium # once, so that the browser suite has a browser
+npm run e2e                     # Playwright on Chrome against the offline demo
 ```
 
-- `npm test`: 467 unit and integration tests pass. They run the real adapter with Chat SDK, the Sent SDK and signed webhooks against the mock of Sent: signature vectors, replay and duplicates, out of order statuses, thread ids, the 24 hour window, templates, STOP, profile headers, error mapping, idempotency, 429 backoff, splitting at 1600 characters with emoji, and E.164, plus guards that fail on a secret, a key or a real number in the tree.
-- Playwright on Chrome: 39 tests pass in CI, at desktop width and at 390 by 844 with touch, with an axe scan of every page and state (no rule switched off), keyboard checks and checks that a contact's text stays text.
+- `npm test`: 483 unit and integration tests pass. They run the real adapter with Chat SDK, the Sent SDK and signed webhooks against the mock of Sent: signature vectors, replay and duplicates, out of order statuses, thread ids, the 24 hour window, templates, STOP, profile headers, error mapping, idempotency, 429 backoff, splitting at 1600 characters with emoji, and E.164, plus guards that fail on a secret, a key or a real number in the tree. They also cover texts that arrive together, a console that another site cannot drive, and the lock on the console of a deployment.
+- Playwright on Chrome: 48 tests pass in CI, at desktop width and at 390 by 844 with touch, with an axe scan of every page and state (no rule switched off), keyboard checks, the error states of the page and checks that a contact's text stays text.
 - Firefox, WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset in CI, with no retries.
 - Live sessions through Sent with one handset covered an inbound text and the bot's reply, idempotent sends with delivery receipts, STOP and START, WhatsApp as a sender profile through an inheritable webhook, a template through the adapter as a sender profile and as the organization, message history, and forged and replayed webhooks. A deploy to Vercel with a shared Postgres state answered signed, forged, unsigned and duplicate webhooks as expected and served the console.
 - CI: `build`, `e2e (chrome)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.

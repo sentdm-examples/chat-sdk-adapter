@@ -61,7 +61,7 @@
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
     "demo": "tsx scripts/demo.ts",
     "demo:gif": "tsx e2e/record-demo.ts",
-    "console": "tsx --env-file=.env examples/console/index.ts",
+    "console": "tsx --env-file-if-exists=.env examples/console/index.ts",
     "bot:echo": "tsx --env-file-if-exists=.env examples/echo-bot/index.ts",
     "bot:faq": "tsx --env-file-if-exists=.env examples/faq-bot/index.ts",
     "mock:sent": "tsx scripts/mock-sent.ts",

@@ -11,7 +11,9 @@ import { bot } from '@/lib/bot';
 
 export async function POST(request: Request, context: { params: Promise<{ platform: string }> }) {
   const { platform } = await context.params;
-  return bot.webhooks[platform as 'sent'](request, { waitUntil: (task) => after(() => task) });
+  const handler = bot.webhooks[platform as 'sent'];
+  if (!handler) return new Response('Unknown platform', { status: 404 });
+  return handler(request, { waitUntil: (task) => after(() => task) });
 }
 ```
 

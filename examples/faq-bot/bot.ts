@@ -43,14 +43,21 @@ export function answerFor(text: string): string {
 
 // The first text starts the conversation (onNewMention) and subscribes the thread, so the next texts reach onSubscribedMessage without
 // another mention.
+//
+// A customer often sends two texts in a row. Chat SDK drops a text that arrives while the handler of its thread is still running, unless the Chat
+// instance is made with `concurrency: 'queue'`. Then it runs the handler once for the latest text and passes the ones in between as
+// `context.skipped`, so each of them is answered here and none is lost.
 export function addFaqHandlers(bot: Chat): void {
-  bot.onNewMention(async (thread, message) => {
+  bot.onNewMention(async (thread, message, context) => {
     await thread.subscribe();
-    const answer = ANSWERS.some((candidate) => candidate.words.test(message.text)) ? answerFor(message.text) : GREETING;
-    await thread.post(answer);
+    const texts = [...(context?.skipped ?? []), message].map((each) => each.text);
+    for (const [index, text] of texts.entries()) {
+      const known = ANSWERS.some((candidate) => candidate.words.test(text));
+      await thread.post(index === 0 && !known ? GREETING : answerFor(text));
+    }
   });
 
-  bot.onSubscribedMessage(async (thread, message) => {
-    await thread.post(answerFor(message.text));
+  bot.onSubscribedMessage(async (thread, message, context) => {
+    for (const each of [...(context?.skipped ?? []), message]) await thread.post(answerFor(each.text));
   });
 }

@@ -25,6 +25,7 @@
     <main>
       <h1>A Chat SDK bot on SMS and WhatsApp</h1>
       <p class="lede" id="lede"></p>
+      <p class="notice" id="notice" role="alert" data-testid="notice" hidden></p>
 
       <div class="grid">
         <section class="card" id="phone-panel" aria-labelledby="phone-h" hidden>
@@ -58,8 +59,10 @@
             <div class="row wrap">
               <button class="ghost" type="button" id="twice">Deliver the next text twice</button>
               <button class="ghost" type="button" id="skip">Skip 25 hours</button>
+              <button class="ghost" type="button" id="followup" disabled>Send a follow up</button>
               <button class="ghost" type="button" id="reset">Start over</button>
             </div>
+            <p class="hint">A follow up is a text from the business, sent through the adapter to the thread on screen. After Skip 25 hours, a WhatsApp follow up goes out as the approved template.</p>
           </details>
         </section>
 

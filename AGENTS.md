@@ -7,7 +7,7 @@ This repository is an open source example: `chat-adapter-sent`, an adapter that 
 - `npm install`
 - `npm run demo` runs everything offline: the console, the example FAQ bot, the adapter and a mock of Sent in one process, with a simulated customer phone. It needs no account, no key and no `.env`, and it sends nothing. Ctrl+C stops it. `npm run demo -- --echo` runs the echo bot.
 - `npm test` runs the unit and integration tests. `npx tsx --test tests/<file>.test.ts` runs one file.
-- `npm run e2e` runs Playwright on Chrome against the offline demo. `E2E_GROUP=engines npm run e2e` runs the Firefox and WebKit smoke subset.
+- `npx playwright install chromium` once, then `npm run e2e` runs Playwright on Chrome against the offline demo. `npx playwright install firefox webkit` and `E2E_GROUP=engines npm run e2e` run the Firefox and WebKit smoke subset.
 - `npm run typecheck`, `npm run lint`, `npm run lint:prose`, `npm run build`, `npm run check` (typecheck, lint, prose lint, tests and `npm audit`).
 
 ## Rules a change must keep

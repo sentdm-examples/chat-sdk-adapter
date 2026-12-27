@@ -8,6 +8,7 @@ Use Node 22.13 or later.
 npm install
 npm run check        # typecheck, lint, prose lint, tests, dependency audit
 npm run demo         # the console, the example bot and the offline mock of Sent
+npx playwright install chromium   # once, for the browser suite
 npm run e2e          # Playwright on Chrome against the offline demo
 ```
 

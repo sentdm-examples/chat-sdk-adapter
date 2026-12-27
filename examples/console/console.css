@@ -153,5 +153,8 @@ summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 .present .messages { max-height: 520px; }
 .present .grid { grid-template-areas: "side main" "state main"; grid-template-rows: auto 1fr; }
 @media (max-width: 900px) { .present .grid { grid-template-areas: "side" "main" "state"; } }
+.notice { margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--bad-line); background: var(--bad-soft); color: var(--bad); font-size: 13.5px; max-width: 100ch; }
+.chip:empty, .mode:empty { display: none; }
+.unavailable .grid { display: none; }
 
 @media (prefers-reduced-motion: no-preference) { .pill, .ghost { transition: background 0.15s, border-color 0.15s; } }

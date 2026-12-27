@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { Chat } from 'chat';
 import { ObservedAdapter } from '../console/observed.ts';
 import { BUSINESS, addFaqHandlers } from '../faq-bot/bot.ts';
@@ -34,7 +35,7 @@ export function createDeployedBot(env: Record<string, string | undefined> = proc
     env,
   );
   adapter.persist = true;
-  const bot = new Chat({ userName: 'faq-bot', adapters: { sent: adapter }, state: state.state, logger: 'warn' });
+  const bot = new Chat({ userName: 'faq-bot', adapters: { sent: adapter }, state: state.state, logger: 'warn', concurrency: 'queue' });
   addFaqHandlers(bot);
   adapter.onMessageStatus((message, change) => adapter.note({ kind: 'status', ...(message.threadId && { threadId: message.threadId }), text: `${change.status}${change.applied ? '' : ' (already known)'}${change.reasonCode ? ` ${change.reasonCode}` : ''}` }));
   adapter.onConsentChange((change) => adapter.note({ kind: 'consent', ...(change.threadIds[0] && { threadId: change.threadIds[0] }), text: change.optedOut ? 'Opted out' : 'Opted in again' }));
@@ -53,4 +54,18 @@ export function deployedBot(): Promise<DeployedBot> {
     started = null;
   });
   return started;
+}
+
+export type ConsoleAccess = { ok: true } | { ok: false; status: 401 | 403; message: string };
+
+const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
+
+// The console page shows what customers wrote, and a deployed address is public, so `/api/state` answers only a request that carries the token of
+// SENT_CONSOLE_TOKEN. Without the variable the console is off. The page takes the token from the address (`/#token=...`), which a server never sees.
+export function checkConsoleAccess(authorization: string | null, env: Record<string, string | undefined> = process.env): ConsoleAccess {
+  const token = env.SENT_CONSOLE_TOKEN ?? '';
+  if (token === '') return { ok: false, status: 403, message: 'The console is off. Set SENT_CONSOLE_TOKEN to a long random value, deploy again, and open the page as /#token=<that value>.' };
+  const given = /^Bearer (.+)$/.exec(authorization ?? '')?.[1] ?? '';
+  if (!timingSafeEqual(digest(given), digest(token))) return { ok: false, status: 401, message: 'The token is missing or wrong. Open the page as /#token=<the value of SENT_CONSOLE_TOKEN>.' };
+  return { ok: true };
 }

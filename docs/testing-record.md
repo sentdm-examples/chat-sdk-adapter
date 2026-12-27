@@ -20,6 +20,9 @@ What ran, when, and with what result. Counts are what the runners printed.
 
 | Date | Run | Result |
 | --- | --- | --- |
+| 2026-12-27 | `npm test` locally, after an independent end to end review | 483 tests passed, 0 failed |
+| 2026-12-27 | `npm run e2e` locally, Chrome, no retries: 46 at desktop width, 2 at 390 by 844 with touch | 48 passed, 0 failed |
+| 2026-12-27 | Independent review, offline: own Playwright journeys on Chrome, WebKit and WebKit with an iPhone 13 profile at 390 by 844 (UI, signed and forged webhooks, replay, concurrent duplicates, concurrent distinct texts), the Vercel functions run locally as two instances on one local Postgres, the Docker image built and run with a SIGTERM stop, `render.yaml` and `vercel.json` checked against their published schemas, and the README snippet and the Next.js route snippet built and run in scratch projects | The findings are fixed on this branch: a customer's second text was dropped while the first was answered, the console accepted cross site POSTs, the deployed console page was public, the Node server stopped on a bad request and ignored SIGTERM, and the page had no error state. Firefox did not start on the review machine, so it was not exercised there |
 | 2026-12-23 | `npm test` locally | 467 tests passed, 0 failed |
 | 2026-12-23 | `npm run e2e` locally, Chrome, no retries: 37 at desktop width, 2 at 390 by 844 with touch | 39 passed, 0 failed |
 | 2026-12-23 | `E2E_GROUP=engines`, WebKit and WebKit with an iPhone 13 profile | 5 passed on each |

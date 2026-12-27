@@ -2,7 +2,7 @@
 
 Add the adapter to your `Chat` instance and call `thread.post(...)` in a handler. The adapter sends the text with `POST /v3/messages`, pinned to the channel of the thread, with an idempotency key.
 
-## The 15 line bot
+## A bot in one file
 
 ```ts
 import { createMemoryState } from '@chat-adapter/state-memory';
@@ -13,6 +13,7 @@ export const bot = new Chat({
   userName: 'my-bot',
   adapters: { sent: createSentAdapter() }, // reads SENT_DM_API_KEY and SENT_DM_WEBHOOK_SECRET
   state: createMemoryState(),
+  concurrency: 'queue', // a customer who sends two texts in a row gets both answered
 });
 
 bot.onNewMention(async (thread, message) => {
@@ -20,10 +21,13 @@ bot.onNewMention(async (thread, message) => {
   await thread.post(`Hi, you said: ${message.text}`);
 });
 
-bot.onSubscribedMessage(async (thread, message) => {
+bot.onSubscribedMessage(async (thread, message, context) => {
+  for (const earlier of context?.skipped ?? []) await thread.post(`You said: ${earlier.text}`);
   await thread.post(`You said: ${message.text}`);
 });
 ```
+
+Chat SDK drops a text that arrives while the handler of its thread is still running, unless `concurrency` is `'queue'`. A customer who sends two texts in a row would get one answer. With `'queue'` the handler runs again for the latest text and gets the ones in between as `context.skipped`.
 
 `thread.post` takes a string, `{ markdown }`, `{ raw }`, `{ ast }` or a card. SMS shows no formatting, so Markdown is sent as plain text and a link is written as `label (url)`. On WhatsApp `**bold**`, `_italic_` and `~~strike~~` become WhatsApp's `*bold*`, `_italic_` and `~strike~`. A plain string and `{ raw }` are sent as they are.
 

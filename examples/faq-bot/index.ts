@@ -14,6 +14,7 @@ const bot = new Chat({
     }),
   },
   state: chooseState().state,
+  concurrency: 'queue',
 });
 addFaqHandlers(bot);
 serveWebhooks(bot, Number(process.env.PORT ?? 3000));

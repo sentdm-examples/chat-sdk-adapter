@@ -45,8 +45,38 @@ const ASSETS: Record<string, { file: URL; type: string }> = {
   '/fonts/inter-latin-wght-normal.woff2': { file: FONT, type: 'font/woff2' },
 };
 
+// The page loads its script, styles and font from its own address and nothing else, so a text that got into the page could not run or send anything.
+export const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+};
+
 function json(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
+  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...SECURITY_HEADERS }).end(JSON.stringify(body));
+}
+
+const LOOPBACK_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+
+// The console has no sign in, because it runs on the machine of the person who develops the bot. So a page open in that person's browser must not be
+// able to drive it. A request from another site carries an Origin that is not this host, and a name that was rebound to 127.0.0.1 carries a Host that is
+// not a loopback name. A request that changes something must also be JSON, which a form on another site cannot send without a preflight the console
+// never grants.
+function refusal(req: IncomingMessage, loopback: boolean): { status: number; message: string } | null {
+  if (loopback && !LOOPBACK_HOST.test(req.headers.host ?? '')) return { status: 403, message: 'The console answers on localhost only' };
+  if (req.method === 'GET' || req.method === 'HEAD') return null;
+  const origin = req.headers.origin;
+  if (origin !== undefined) {
+    let same = false;
+    try {
+      same = new URL(origin).host === req.headers.host;
+    } catch {
+      same = false;
+    }
+    if (!same) return { status: 403, message: 'A request from another site is refused' };
+  }
+  if (!/^application\/json(\s*;|$)/i.test(req.headers['content-type'] ?? '')) return { status: 415, message: 'Send JSON with content-type application/json' };
+  return null;
 }
 
 async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -88,7 +118,7 @@ export async function startConsole(options: ConsoleOptions, env: Record<string, 
   function build(): { bot: Chat<{ sent: ObservedAdapter }>; adapter: ObservedAdapter } {
     const adapter = new ObservedAdapter(adapterConfig(), env);
     adapter.clock = now;
-    const bot = new Chat({ userName: adapter.userName, adapters: { sent: adapter }, state: createMemoryState(), logger: 'warn' });
+    const bot = new Chat({ userName: adapter.userName, adapters: { sent: adapter }, state: createMemoryState(), logger: 'warn', concurrency: 'queue' });
     if (options.bot === 'faq') addFaqHandlers(bot);
     else addEchoHandlers(bot);
     adapter.onMessageStatus((state, change) => adapter.note({ kind: 'status', ...(state.threadId && { threadId: state.threadId }), text: `${change.status}${change.applied ? '' : ' (already known)'}${change.reasonCode ? ` ${change.reasonCode}` : ''}` }));
@@ -96,8 +126,14 @@ export async function startConsole(options: ConsoleOptions, env: Record<string, 
     return { bot, adapter };
   }
 
+  const loopback = ['127.0.0.1', 'localhost', '::1'].includes(options.host ?? '127.0.0.1');
   const server = createServer((req, res) => {
-    handle(req, res).catch((error: unknown) => json(res, 500, { error: String(error) }));
+    handle(req, res).catch((error: unknown) => {
+      if (res.headersSent) return void res.end();
+      // A thread id or a text that Chat SDK refuses is the caller's mistake and not a failure of the console.
+      const invalid = error instanceof Error && error.name === 'ValidationError';
+      json(res, invalid ? 400 : 500, { error: String(error) });
+    });
   });
   await new Promise<void>((resolve) => server.listen(options.port, options.host ?? '127.0.0.1', resolve));
   const port = (server.address() as AddressInfo).port;
@@ -123,9 +159,11 @@ export async function startConsole(options: ConsoleOptions, env: Record<string, 
       res.writeHead(response.status, Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer()));
       return;
     }
+    const denied = refusal(req, loopback);
+    if (denied) return json(res, denied.status, { error: denied.message });
     const asset = ASSETS[path];
     if (req.method === 'GET' && asset) {
-      res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'no-store' }).end(await readFile(asset.file));
+      res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'no-store', ...SECURITY_HEADERS }).end(await readFile(asset.file));
       return;
     }
     if (req.method === 'GET' && path === '/api/state') return json(res, 200, await snapshot());
@@ -166,7 +204,8 @@ export async function startConsole(options: ConsoleOptions, env: Record<string, 
       if (req.method === 'POST' && path === '/api/demo/inbound') {
         const body = await readBody(req);
         const channel = str(body.channel) === 'whatsapp' ? 'whatsapp' : 'sms';
-        const times = typeof body.times === 'number' ? body.times : 1;
+        // The simulated network repeats a delivery a few times, as Sent does when it retries.
+        const times = typeof body.times === 'number' && Number.isInteger(body.times) ? Math.min(10, Math.max(1, body.times)) : 1;
         // On this account the WhatsApp number belongs to a sender profile, so its texts come from the profile's account.
         await mock.inbound({ from: DEMO_CUSTOMER, text: str(body.text), channel, account: channel === 'whatsapp' ? MOCK_PROFILE_ID : 'org', at: now(), times });
         return json(res, 200, { ok: true });
@@ -190,7 +229,7 @@ export async function startConsole(options: ConsoleOptions, env: Record<string, 
         return json(res, 200, { ok: true });
       }
     }
-    res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
+    res.writeHead(404, { 'content-type': 'text/plain', ...SECURITY_HEADERS }).end('Not found');
   }
 
   return {

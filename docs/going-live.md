@@ -21,8 +21,10 @@ The bot runs as functions: [`api/webhooks/sent.ts`](../api/webhooks/sent.ts), `a
 
 Functions share no memory, so the bot needs a database for its state: the duplicate keys, the message states, the consent marks and the threads the console shows. The button adds a Neon Postgres database through the Vercel integration, which sets `POSTGRES_URL`, and `createPostgresState` of `@chat-adapter/state-pg` reads it. Without `POSTGRES_URL` or `DATABASE_URL` the route answers 503 and says so. Redis works the same way through `@chat-adapter/state-redis`.
 
+The console page shows what customers wrote, and a deployed address is public, so `GET /api/state` answers only a request that carries the token in `SENT_CONSOLE_TOKEN`, and numbers in it are masked. Without that variable the page says the console is off. To read it, set `SENT_CONSOLE_TOKEN` to a long random value, deploy again, and open `https://<project>.vercel.app/#token=<the value>`. The page keeps the token for the tab and removes it from the address.
+
 1. Create the project from the button, or with `vercel deploy --prod`, and a Postgres database. Put the database in the same region as the functions (`iad1`).
-2. Set `SENT_DM_API_KEY` and `SENT_SANDBOX` in Production, and `SENT_WHATSAPP_PROFILE_ID` if a sender profile owns the WhatsApp number.
+2. Set `SENT_DM_API_KEY` and `SENT_SANDBOX` in Production, `SENT_CONSOLE_TOKEN` if you want the console page, and `SENT_WHATSAPP_PROFILE_ID` if a sender profile owns the WhatsApp number.
 3. Use the production address of the project, not the address of one deployment, which can sit behind a Vercel sign in page that Sent cannot pass.
 4. Register the webhook for that address, set `SENT_DM_WEBHOOK_SECRET` and deploy again.
 
@@ -54,5 +56,6 @@ The image runs the example FAQ bot. It serves `POST /webhooks/sent` and `GET /he
 | `SENT_SANDBOX` | `true` makes Sent validate each send and deliver nothing |
 | `SENT_BASE_URL` | Another API address, such as the offline mock |
 | `POSTGRES_URL` or `DATABASE_URL` | A Postgres database for the state of the example bots. The deployed Vercel bot needs it |
+| `SENT_CONSOLE_TOKEN` | Vercel only. The token that opens the console page of a deployment. Without it `/api/state` answers 403 |
 
 The options of `createSentAdapter` are listed in `src/config.ts`: `acceptProfileEvents`, `defaultChannel`, `defaultCountry`, `smsMaxLength`, `whatsappMaxLength`, `windowFallback`, `templateScope`, `refuseWhenOptedOut`, `forwardKeywords`, `keywords`, `replayToleranceSeconds`, `dedupeTtlMs`, `maxRetries`, `maxBackoffMs`, `historyPageSize`, `historyMaxPages`, `userName`, `logger`.
