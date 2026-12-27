@@ -1,7 +1,8 @@
 import { expect, test } from '../support/test';
 
 test.describe('keyboard use', () => {
-  test('the skip link is first and moves to the conversation', async ({ demo }) => {
+  test('the skip link is first and moves to the conversation', async ({ demo, browserName }) => {
+    test.skip(browserName === 'webkit', 'Safari moves Tab between form fields only, and to links only when the user turns that on in its settings.');
     const { page } = demo;
     await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: 'Skip to the conversation' });

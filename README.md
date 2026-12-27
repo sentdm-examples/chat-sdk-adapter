@@ -71,6 +71,8 @@ bot.onSubscribedMessage(async (thread, message, context) => {
 
 Without `concurrency: 'queue'`, Chat SDK drops a text that arrives while the handler of its thread is still running, and a customer who sends two texts in a row gets one answer. With it, the handler runs again for the latest text and gets the ones in between as `context.skipped`.
 
+`createSentAdapter()` throws when `SENT_DM_API_KEY` is not set, and it runs when the module that holds the bot is loaded. In Next.js that includes `next build`, which loads each route to collect its data, so set the key (for example in `.env.local`, and in the build environment of your host) before you build, or create the bot on the first request instead of at the top of the module.
+
 Route `POST /webhooks/sent` to `bot.webhooks.sent(request, { waitUntil })`, and register that address with Sent: [How do I receive replies in a Chat SDK bot?](docs/how-do-i-receive-replies-in-a-chat-sdk-bot.md).
 
 ## Try it
@@ -237,9 +239,9 @@ npm run e2e                     # Playwright on Chrome against the offline demo
 
 - `npm test`: 483 unit and integration tests pass. They run the real adapter with Chat SDK, the Sent SDK and signed webhooks against the mock of Sent: signature vectors, replay and duplicates, out of order statuses, thread ids, the 24 hour window, templates, STOP, profile headers, error mapping, idempotency, 429 backoff, splitting at 1600 characters with emoji, and E.164, plus guards that fail on a secret, a key or a real number in the tree. They also cover texts that arrive together, a console that another site cannot drive, and the lock on the console of a deployment.
 - Playwright on Chrome: 48 tests pass in CI, at desktop width and at 390 by 844 with touch, with an axe scan of every page and state (no rule switched off), keyboard checks, the error states of the page and checks that a contact's text stays text.
-- Firefox, WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset in CI, with no retries.
+- Firefox, WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset in CI, with no retries. The whole browser suite also runs on Firefox, and on WebKit with its phone spec on the iPhone 13 profile, each in a job of its own with no retries.
 - Live sessions through Sent with one handset covered an inbound text and the bot's reply, idempotent sends with delivery receipts, STOP and START, WhatsApp as a sender profile through an inheritable webhook, a template through the adapter as a sender profile and as the organization, message history, and forged and replayed webhooks. A deploy to Vercel with a shared Postgres state answered signed, forged, unsigned and duplicate webhooks as expected and served the console.
-- CI: `build`, `e2e (chrome)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
+- CI: `build`, `e2e (chrome)`, `e2e (firefox)`, `e2e (webkit)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
 
 Every run, date, count, price and duration is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.
 

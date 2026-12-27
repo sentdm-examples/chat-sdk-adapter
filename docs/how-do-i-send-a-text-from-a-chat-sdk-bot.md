@@ -29,6 +29,8 @@ bot.onSubscribedMessage(async (thread, message, context) => {
 
 Chat SDK drops a text that arrives while the handler of its thread is still running, unless `concurrency` is `'queue'`. A customer who sends two texts in a row would get one answer. With `'queue'` the handler runs again for the latest text and gets the ones in between as `context.skipped`.
 
+`createSentAdapter()` throws when `SENT_DM_API_KEY` is not set, and it runs when this module is loaded. `next build` loads each route to collect its data, so the build fails with "The Sent API key is required" unless the key is in the build environment (`.env.local`, or the host's build settings). To build without the key, wrap the bot in a function and call it on the first request: `let bot; export const getBot = () => (bot ??= makeBot());`.
+
 `thread.post` takes a string, `{ markdown }`, `{ raw }`, `{ ast }` or a card. SMS shows no formatting, so Markdown is sent as plain text and a link is written as `label (url)`. On WhatsApp `**bold**`, `_italic_` and `~~strike~~` become WhatsApp's `*bold*`, `_italic_` and `~strike~`. A plain string and `{ raw }` are sent as they are.
 
 ## Texting someone first
