@@ -1,7 +1,7 @@
 {
   "name": "chat-adapter-sent",
   "version": "0.1.0",
-  "description": "Sent adapter for Chat SDK: a bot on SMS and WhatsApp with signed webhooks, templates, STOP handling and message history",
+  "description": "Open source Chat SDK adapter for SMS and WhatsApp on Sent: signed Standard Webhooks, templates, STOP and START, long text splitting, offline mock (TypeScript)",
   "type": "module",
   "license": "MIT",
   "main": "./dist/index.js",
@@ -28,10 +28,19 @@
   "keywords": [
     "chat-sdk",
     "chat-adapter",
+    "vercel-chat-sdk",
     "sent",
+    "sent-dm",
     "sms",
     "whatsapp",
-    "webhooks"
+    "sms-bot",
+    "whatsapp-bot",
+    "chatbot",
+    "typescript",
+    "webhooks",
+    "standard-webhooks",
+    "opt-out",
+    "open-source"
   ],
   "peerDependencies": {
     "chat": "^4.49.0"

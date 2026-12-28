@@ -32,6 +32,9 @@ More detail is in [architecture](docs/architecture.md), [security](docs/security
 
 - [How do I send a text from a Chat SDK bot?](docs/how-do-i-send-a-text-from-a-chat-sdk-bot.md)
 - [How do I receive replies in a Chat SDK bot?](docs/how-do-i-receive-replies-in-a-chat-sdk-bot.md)
+- [How do I verify a Standard Webhooks signature in TypeScript?](docs/how-do-i-verify-a-standard-webhooks-signature-in-typescript.md)
+- [How do I run one bot on SMS and WhatsApp with one thread per phone number?](docs/how-do-i-run-one-bot-on-sms-and-whatsapp-with-one-thread-per-phone-number.md)
+- [How do I split a long SMS into 1600 character parts without breaking emoji?](docs/how-do-i-split-a-long-sms-into-1600-character-parts-without-breaking-emoji.md)
 - [How do I use WhatsApp templates when the window is closed?](docs/how-do-i-use-whatsapp-templates-when-the-window-is-closed.md)
 - [How do I register the webhook and use a sender profile?](docs/how-do-i-register-the-webhook-and-use-a-sender-profile.md)
 - [How do I handle STOP and START?](docs/how-do-i-handle-stop-and-start.md)
@@ -317,6 +320,7 @@ Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the
 
 ## Related examples
 
+- [multi-tenant-messaging-starter](https://github.com/sentdm-examples/multi-tenant-messaging-starter): one app for many customers, each with a sender profile, which is the model the inheritable webhook here serves.
 - [shared-team-inbox](https://github.com/sentdm-examples/shared-team-inbox): a shared inbox for SMS, WhatsApp and RCS, with the same window and consent rules.
 - [ai-support-agent](https://github.com/sentdm-examples/ai-support-agent): an AI agent that answers over SMS and WhatsApp.
 - [webhook-receivers](https://github.com/sentdm-examples/webhook-receivers): webhook receiver starters with signature checks.

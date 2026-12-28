@@ -1,6 +1,6 @@
 # How do I handle STOP and START?
 
-You do not have to: Sent's consent engine records the opt out and answers the keyword. The adapter learns about it from the events, marks the thread, and refuses to send to the contact until they send START.
+To handle STOP and START opt out keywords in an SMS bot you do not have to write anything: Sent's consent engine records the opt out and answers the keyword. The adapter learns about it from the events, marks the thread, and refuses to send to the contact until they send START.
 
 ## What Sent does
 

@@ -1,6 +1,6 @@
 # How do I register the webhook and use a sender profile?
 
-Create one webhook for `https://<your host>/webhooks/sent` with the events `message` and `contact`. Make it inheritable when the numbers belong to a sender profile, and tell the adapter which profile's events to hear.
+Create one webhook for `https://<your host>/webhooks/sent` with the events `message` and `contact`. Make it inheritable when the numbers belong to sender profiles, for example one profile per customer of a multi-tenant bot, and tell the adapter which profile's events to hear.
 
 ## Register the webhook
 

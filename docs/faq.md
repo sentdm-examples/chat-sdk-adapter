@@ -43,3 +43,19 @@ Yes. `npm run demo` runs the console, the bot, the adapter and a mock of Sent. S
 **Which Node and which `chat`?**
 
 Node 22.13 or newer. `chat` 4.49 or newer in the 4.x line, a peer dependency.
+
+**How are inbound webhooks verified, and what are Standard Webhooks?**
+
+Standard Webhooks is an open signing scheme: an HMAC-SHA256 over `id.timestamp.body` with a base64 secret. Sent signs its webhooks that way, and the adapter checks the signature over the raw bytes and a five minute window before it reads the body. See [How do I verify a Standard Webhooks signature in TypeScript?](how-do-i-verify-a-standard-webhooks-signature-in-typescript.md).
+
+**How long can a text be, and how does the adapter split it?**
+
+A reply over 1600 characters on SMS, or 4096 on WhatsApp, is split into parts that never cut an emoji in half. See [How do I split a long SMS into 1600 character parts without breaking emoji?](how-do-i-split-a-long-sms-into-1600-character-parts-without-breaking-emoji.md).
+
+**Can one bot answer on SMS and on WhatsApp?**
+
+Yes. One adapter serves both, and each number on each channel is its own thread. See [How do I run one bot on SMS and WhatsApp with one thread per phone number?](how-do-i-run-one-bot-on-sms-and-whatsapp-with-one-thread-per-phone-number.md).
+
+**Are there other Chat SDK adapters for SMS and WhatsApp?**
+
+Yes, community adapters are listed on [chat-sdk.dev](https://chat-sdk.dev). This one is for teams that use Sent as the provider and want one adapter for both channels, with an offline mock. It does not send files, cards or buttons, see [Limitations](limitations.md).
