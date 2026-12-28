@@ -60,6 +60,7 @@
     "@types/pg": "^8.23.1",
     "@vercel/functions": "^4.0.7",
     "chat": "^4.49.0",
+    "opentype.js": "^2.0.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "yaml": "^2.9.1"
@@ -80,6 +81,12 @@
     "audit:deps": "npm audit --audit-level=high",
     "check": "npm run typecheck && npm run lint && npm run lint:prose && npm test && npm run audit:deps",
     "setup:webhook": "tsx --env-file-if-exists=.env scripts/setup.ts webhook",
-    "prepare": "tsc -p tsconfig.json"
+    "prepare": "tsc -p tsconfig.json",
+    "outline": "node scripts/make-outline.mjs",
+    "banner": "node scripts/make-banner.mjs",
+    "flow": "node scripts/make-flow.mjs",
+    "pills": "node scripts/make-pills.mjs",
+    "cards": "node scripts/make-cards.mjs",
+    "design": "npm run outline && npm run banner && npm run flow && npm run pills && npm run cards"
   }
 }

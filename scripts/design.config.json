@@ -1,0 +1,195 @@
+{
+  "repo": "sentdm-examples/chat-sdk-adapter",
+  "hero": {
+    "bannerAlt": "Chat adapter for Sent: a Chat SDK bot on SMS and WhatsApp, with signed webhooks, templates, STOP handling and message history",
+    "title": "Chat SDK Adapter for SMS and WhatsApp",
+    "lead": "An open source adapter that lets a <a href=\"https://chat-sdk.dev\">Vercel Chat SDK</a> bot send and receive SMS and WhatsApp messages on <a href=\"https://sent.dm\">Sent</a>, one thread per phone number and channel.",
+    "whatYouGet": [
+      "**Receive** texts as messages in threads, and reply with `thread.post`.",
+      "**Bridge** a closed WhatsApp window with an approved template.",
+      "**Protect** the webhook with a signature check, duplicate keys and STOP handling."
+    ]
+  },
+  "pillsDir": "docs/assets",
+  "pills": [
+    {
+      "file": "pill-demo.svg",
+      "label": "Run the demo",
+      "href": "#try-it",
+      "primary": true
+    },
+    {
+      "file": "pill-add.svg",
+      "label": "Add the adapter",
+      "href": "#add-the-adapter-to-your-bot"
+    },
+    {
+      "file": "pill-docs.svg",
+      "label": "Docs",
+      "href": "docs/README.md"
+    },
+    {
+      "file": "pill-deploy.svg",
+      "label": "Deploy",
+      "href": "#deploy"
+    }
+  ],
+  "badges": [
+    {
+      "alt": "CI status",
+      "workflow": "ci.yml",
+      "label": "CI"
+    },
+    {
+      "alt": "Node.js 22.13 or later",
+      "label": "Node",
+      "value": "22.13+"
+    },
+    {
+      "alt": "TypeScript strict mode",
+      "label": "TypeScript",
+      "value": "strict"
+    },
+    {
+      "alt": "License MIT",
+      "label": "license",
+      "value": "MIT"
+    },
+    {
+      "alt": "Chat SDK 4",
+      "label": "Chat SDK",
+      "value": "4"
+    }
+  ],
+  "outline": [
+    {
+      "from": "docs/src/banner.src.svg",
+      "to": "docs/banner.svg"
+    }
+  ],
+  "flow": {
+    "title": "How a text reaches your bot and how the reply gets back",
+    "desc": "Eight numbered steps between four actors. The customer's phone sends a text to Sent. Sent posts a signed webhook to the Chat SDK adapter. The adapter verifies it and runs your bot's handler. Your bot answers, the adapter sends the reply through Sent, and Sent delivers it to the phone. Sent then reports the status to the adapter, which tells your bot.",
+    "out": "docs/flow.svg",
+    "outNarrow": "docs/flow-mobile.svg",
+    "lanes": [
+      {
+        "label": "CUSTOMER PHONE"
+      },
+      {
+        "label": "SENT",
+        "brand": true
+      },
+      {
+        "label": "CHAT SDK ADAPTER"
+      },
+      {
+        "label": "YOUR BOT"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "text": "Sends a text"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "text": "Posts a signed webhook",
+        "narrowLane": 1
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "text": "Verifies it, runs your handler",
+        "narrowLane": 2
+      },
+      {
+        "from": 3,
+        "to": 2,
+        "text": "Answers with thread.post",
+        "narrowLane": 3
+      },
+      {
+        "from": 2,
+        "to": 1,
+        "text": "Sends the reply",
+        "narrowLane": 2
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "text": "Delivers the reply",
+        "narrowLane": 0
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "text": "Reports the status",
+        "narrowLane": 1
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "text": "Tells your bot the status",
+        "narrowLane": 2
+      }
+    ]
+  },
+  "cards": {
+    "from": "docs/screenshots",
+    "out": "docs/cards",
+    "items": [
+      {
+        "file": "conversation-sms.png",
+        "label": "SMS",
+        "caption": "The customer asks for the hours and the price. Each bot answer carries a delivered status."
+      },
+      {
+        "file": "whatsapp-open.png",
+        "label": "WhatsApp, open",
+        "caption": "WhatsApp is a thread of its own. The thread card shows the 24 hour window open, with a countdown."
+      },
+      {
+        "file": "whatsapp-template.png",
+        "label": "WhatsApp, template",
+        "caption": "The window has closed, so the reply goes out as the approved template and the card says closed."
+      },
+      {
+        "file": "opted-out.png",
+        "label": "STOP",
+        "caption": "The customer texts STOP. The bot says nothing more, and the thread card reads Opted out: Yes."
+      }
+    ]
+  },
+  "banner": {
+    "out": "docs/banner-mobile.svg",
+    "alt": "Chat adapter for Sent: a Chat SDK bot on SMS and WhatsApp, with signed webhooks, templates, STOP handling and message history",
+    "desc": "A text thread in a bot. The reply goes out as a message while the WhatsApp window is open, and as a template when it is closed.",
+    "label": "CHAT SDK ADAPTER",
+    "title": [
+      "Chat SDK bots",
+      "that text back."
+    ],
+    "subtitle": "SMS and WhatsApp, one thread per phone number. Signed webhooks, templates and STOP handling.",
+    "chips": [
+      "Chat SDK",
+      "SMS",
+      "WhatsApp",
+      "webhooks",
+      "templates"
+    ],
+    "outcomes": [
+      {
+        "title": "Window open",
+        "code": "postMessage"
+      },
+      {
+        "title": "Window closed",
+        "code": "postTemplate",
+        "dashed": true
+      }
+    ]
+  }
+}

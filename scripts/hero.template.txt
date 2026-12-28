@@ -1,0 +1,13 @@
+<p align="center"><img src="docs/banner.svg" alt="{{bannerAlt}}" width="100%"></p>
+
+<h1 align="center">{{title}}</h1>
+
+<p align="center"><b>{{lead}}</b></p>
+
+{{pills}}
+
+{{badges}}
+
+## What you get
+
+{{whatYouGet}}
