@@ -4,6 +4,7 @@ const BLUE = '266df0';
 
 // shields.io path segments: a dash is "--", an underscore is "__", a space is "_".
 const seg = (s) => encodeURIComponent(s.replace(/-/g, '--').replace(/_/g, '__').replace(/ /g, '_'));
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /** The badge image URL for a static badge: label and value. */
 export function staticBadge({ label, value }) {
@@ -18,8 +19,8 @@ export function workflowBadge({ repo, workflow, label = 'CI' }) {
 /** One <img>, wrapped in a link for the workflow badge. */
 export function badgeHtml(badge, repo) {
   if (badge.workflow) {
-    const img = `<img alt="${badge.alt}" src="${workflowBadge({ repo, workflow: badge.workflow, label: badge.label })}">`;
+    const img = `<img alt="${esc(badge.alt)}" src="${workflowBadge({ repo, workflow: badge.workflow, label: badge.label })}">`;
     return `<a href="https://github.com/${repo}/actions/workflows/${badge.workflow}">${img}</a>`;
   }
-  return `<img alt="${badge.alt}" src="${staticBadge(badge)}">`;
+  return `<img alt="${esc(badge.alt)}" src="${staticBadge(badge)}">`;
 }

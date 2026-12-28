@@ -39,6 +39,6 @@ ${text}
 </svg>
 `;
   writeFileSync(join(dir, pill.file), svg);
-  rows.push(`<a href="${pill.href}"><img src="${config.pillsDir ?? 'docs/assets'}/${pill.file}" alt="${esc(pill.label)}" width="${w}" height="${H}"></a>`);
+  rows.push(`<a href="${esc(pill.href)}"><img src="${esc(config.pillsDir ?? 'docs/assets')}/${esc(pill.file)}" alt="${esc(pill.label)}" width="${w}" height="${H}"></a>`);
 }
 console.log(`<p align="center">\n  ${rows.join('&nbsp;\n  ')}\n</p>`);

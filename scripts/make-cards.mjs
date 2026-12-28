@@ -17,7 +17,8 @@ const WIDTH = 1280;
 const PAD = 56; // the same content margin as the banner and the diagrams
 const CAPTION = cards.captionSize ?? 34; // px at 1280 wide, shown at about 49% in the README
 const font = (file) => pathToFileURL(join(fontsDir, file)).href;
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Used in element text and in the alt attribute of an image, so quotes are escaped as well.
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 function html(item, index, captionHeight) {
   const shot = pathToFileURL(resolve(repo, cards.from, item.file)).href;
