@@ -118,7 +118,7 @@ export async function startConsole(options: ConsoleOptions, env: Record<string, 
   function build(): { bot: Chat<{ sent: ObservedAdapter }>; adapter: ObservedAdapter } {
     const adapter = new ObservedAdapter(adapterConfig(), env);
     adapter.clock = now;
-    const bot = new Chat({ userName: adapter.userName, adapters: { sent: adapter }, state: createMemoryState(), logger: 'warn', concurrency: 'queue' });
+    const bot = new Chat({ userName: adapter.userName, adapters: { sent: adapter }, state: createMemoryState(), logger: 'warn', concurrency: { strategy: 'queue', maxQueueSize: 50 } });
     if (options.bot === 'faq') addFaqHandlers(bot);
     else addEchoHandlers(bot);
     adapter.onMessageStatus((state, change) => adapter.note({ kind: 'status', ...(state.threadId && { threadId: state.threadId }), text: `${change.status}${change.applied ? '' : ' (already known)'}${change.reasonCode ? ` ${change.reasonCode}` : ''}` }));

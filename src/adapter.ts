@@ -9,7 +9,9 @@ import type {
   FetchResult,
   FormattedContent,
   Logger,
+  QueueEntry,
   RawMessage,
+  SerializedMessage,
   ThreadInfo,
   UserInfo,
   WebhookOptions,
@@ -50,6 +52,8 @@ const THREAD_STATE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const NO_HISTORY_MS = 5 * 60 * 1000;
 const REMEMBERED_SENDS = 1000;
 const KEY_PATTERN = /^[A-Za-z0-9_-]{1,255}$/;
+const DEFAULT_QUEUE_RECOVERY_MS = 20_000;
+const RECOVERY_LOCK_TTL_MS = 10_000;
 
 const reply = (status: number, body: string | Record<string, unknown>, headers: Record<string, string> = {}): Response =>
   typeof body === 'string' ? new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8', ...headers } }) : Response.json(body, { status, headers });
@@ -328,7 +332,48 @@ export class SentAdapter implements Adapter<SentThreadId, SentRawMessage> {
       this.logger.debug('A compliance keyword was handled by Sent and is not passed to the bot', { threadId, keyword });
       return;
     }
-    chat.processMessage(this, threadId, this.buildInbound(event, threadId), options).catch((error: unknown) => this.logger.error('A handler failed', { threadId, error: String(error) }));
+    const task = chat.processMessage(this, threadId, this.buildInbound(event, threadId), options);
+    task.catch((error: unknown) => this.logger.error('A handler failed', { threadId, error: String(error) }));
+    // Chat SDK's `queue` strategy parks a text that arrives while the thread's handler runs, and the handler takes it after it answers. A text that is
+    // parked just after the handler's last look at the queue has nobody to take it, so it waits for the next text. This is what makes sure it is answered.
+    const recovery = task.then(
+      () => this.recoverQueue(chat, threadId, options),
+      () => this.recoverQueue(chat, threadId, options),
+    );
+    options?.waitUntil?.(recovery.catch((error: unknown) => this.logger.warn('Could not check the queue of the thread', { threadId, error: String(error) })));
+  }
+
+  // Waits while another handler holds the thread, and takes the texts that are parked in its queue when no handler does. They are given to Chat SDK
+  // again one by one, in order, so each runs as the handler of the thread and is answered. Gives up after `queueRecoveryMs` (0 switches it off).
+  private async recoverQueue(chat: ChatInstance, threadId: string, options?: WebhookOptions): Promise<void> {
+    const budget = this.config.queueRecoveryMs ?? DEFAULT_QUEUE_RECOVERY_MS;
+    const state = chat.getState();
+    const deadline = Date.now() + budget;
+    let pause = 50;
+    while (budget > 0 && Date.now() < deadline) {
+      if ((await state.queueDepth(threadId)) === 0) return;
+      const lock = await state.acquireLock(threadId, RECOVERY_LOCK_TTL_MS);
+      if (!lock) {
+        await new Promise((resolve) => setTimeout(resolve, pause));
+        pause = Math.min(pause * 2, 1000);
+        continue;
+      }
+      const parked: QueueEntry[] = [];
+      try {
+        for (let entry = await state.dequeue(threadId); entry; entry = await state.dequeue(threadId)) parked.push(entry);
+      } finally {
+        await state.releaseLock(lock);
+      }
+      for (const entry of parked) {
+        if (Date.now() > entry.expiresAt) continue;
+        // After the round trip through the state adapter the message is a plain object, which `Message.fromJSON` turns back into a message.
+        const stored: unknown = entry.message;
+        const message = stored instanceof Message ? stored : Message.fromJSON(stored as SerializedMessage);
+        this.logger.info('A text was parked with no handler to take it, so it is handled now', { threadId, messageId: message.id });
+        await chat.processMessage(this, message.threadId, message, { ...options, deduplicate: false }).catch((error: unknown) => this.logger.error('A handler failed', { threadId, error: String(error) }));
+      }
+      pause = 50;
+    }
   }
 
   private async onStatus(chat: ChatInstance, event: StatusEvent, scope: Mine): Promise<void> {

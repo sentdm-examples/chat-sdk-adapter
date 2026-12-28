@@ -34,6 +34,9 @@ export interface SentAdapterConfig {
   whatsappMaxLength?: number;
   // What to send when a WhatsApp reply meets a closed 24 hour window. Without it `postMessage` throws SentWindowClosedError.
   windowFallback?: WindowFallback;
+  // With Chat SDK's `queue` strategy, how long (in ms) a webhook waits for a text that was parked in the queue of its thread when no handler was left to
+  // take it, and answers it. Default 20000. 0 switches the check off.
+  queueRecoveryMs?: number;
   // Where a template is looked up when the adapter sends as a sender profile. 'profile' (default): in the profile only, because a profile sees only its
   // own templates, and a template that is not there is a SentTemplateNotFoundError. 'organization': the send is made again as the organization when the
   // profile does not have the template. Default: SENT_TEMPLATE_SCOPE.

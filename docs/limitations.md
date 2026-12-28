@@ -17,3 +17,11 @@ What the adapter does not do. It is written for someone deciding what to add bef
 - The memory state forgets everything when the process stops. The window is read again from Sent's history, and consent is learned again from the next event.
 - The console has no sign in, and it is meant for localhost.
 - The package is written for `chat` 4.49 or newer in the 4.x line, as published on npm.
+
+## Texts that arrive together
+
+With `concurrency: 'queue'`, Chat SDK parks a text that arrives while the handler of its thread runs, in the queue of the state adapter, and the handler takes parked texts after it answers. Facts that hold on every host:
+
+- A text parked after the handler's last look at the queue and before it lets go of the thread has no handler to take it. In a test run of 3 texts 50 ms apart, with a 50 ms reply, it happened once in 30 bursts. The adapter closes this: after each text it hands to Chat SDK, the webhook looks at the queue of the thread, waits while another handler holds the thread, and handles what is parked when none does, oldest first (`queueRecoveryMs`, default 20000, `0` switches it off). The webhook stays alive for as long as that takes, through `waitUntil`.
+- The queue holds 10 texts by default and drops the oldest beyond that. The example bots raise it to 50 with `concurrency: { strategy: 'queue', maxQueueSize: 50 }`. A parked text that nobody takes is dropped after 90 seconds (`queueEntryTtlMs`).
+- A function that is stopped in the middle of its handler (Vercel stops it at `maxDuration`) has already acknowledged the webhook, so Sent does not deliver that text again, and its reply is not sent. The thread stays held until its lock lapses, 30 seconds after the last renewal, and texts parked meanwhile are handled by the next webhook that finds the thread free. Keep a handler well inside `maxDuration`.

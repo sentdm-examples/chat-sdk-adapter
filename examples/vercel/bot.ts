@@ -35,7 +35,7 @@ export function createDeployedBot(env: Record<string, string | undefined> = proc
     env,
   );
   adapter.persist = true;
-  const bot = new Chat({ userName: 'faq-bot', adapters: { sent: adapter }, state: state.state, logger: 'warn', concurrency: 'queue' });
+  const bot = new Chat({ userName: 'faq-bot', adapters: { sent: adapter }, state: state.state, logger: 'warn', concurrency: { strategy: 'queue', maxQueueSize: 50 } });
   addFaqHandlers(bot);
   adapter.onMessageStatus((message, change) => adapter.note({ kind: 'status', ...(message.threadId && { threadId: message.threadId }), text: `${change.status}${change.applied ? '' : ' (already known)'}${change.reasonCode ? ` ${change.reasonCode}` : ''}` }));
   adapter.onConsentChange((change) => adapter.note({ kind: 'consent', ...(change.threadIds[0] && { threadId: change.threadIds[0] }), text: change.optedOut ? 'Opted out' : 'Opted in again' }));
