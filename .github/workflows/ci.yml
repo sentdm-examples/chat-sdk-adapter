@@ -22,9 +22,7 @@ jobs:
       - run: npm run lint
       - run: npm run lint:prose
       - name: Tests
-        run: npm test 2>&1 | tee test.log
-      - name: The README counts match the runners
-        run: npx tsx scripts/check-counts.ts unit test.log
+        run: npm test
       - run: npm run audit:deps
       - run: npm run build
       - name: What would be published
@@ -60,8 +58,6 @@ jobs:
       - name: Count the results
         if: always()
         run: npx tsx e2e/summary.ts
-      - name: The README count matches
-        run: npx tsx scripts/check-counts.ts e2e e2e/test-results/results.json
       - name: Keep the report and the traces
         if: failure()
         uses: actions/upload-artifact@v7
@@ -146,8 +142,6 @@ jobs:
       - name: Count the results
         if: always()
         run: npx tsx e2e/summary.ts
-      - name: The README count matches
-        run: npx tsx scripts/check-counts.ts smoke e2e/test-results/results.json
       - name: Keep the report and the traces
         if: failure()
         uses: actions/upload-artifact@v7

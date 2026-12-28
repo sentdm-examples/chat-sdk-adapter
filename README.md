@@ -96,7 +96,6 @@ Clone it and run the demo. It needs no account, no key and no `.env`.
 git clone https://github.com/sentdm-examples/chat-sdk-adapter.git && cd chat-sdk-adapter
 npm install
 npm run demo     # then open the address it prints and text the bot (add ?view=present)
-npm run check    # typecheck, lint, prose lint, tests, dependency audit
 ```
 
 Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no `.env`, and it sends nothing: the mock of Sent simulates Sent and the phone. The adapter, the Sent SDK it calls, the bot, the signed webhooks and the console are the real code. To use a real account, create the webhook with `npm run setup:webhook`, put the key and the secret in `.env`, and follow [going live](docs/going-live.md).
@@ -144,7 +143,7 @@ The repository holds the adapter, two bots to copy from, and what you need to tr
 - `chat-adapter-sent`: the adapter, with the factory `createSentAdapter`, `postTemplate`, `getThreadStatus`, `onMessageStatus`, `onConsentChange`, `splitText`, `smsSegments` and `normalizePhone`.
 - Two example bots, an echo bot and an FAQ bot that uses `onNewMention` and `onSubscribedMessage`, and a console page that shows a conversation, the status of each reply and the thread state, with a developer view that adds test controls and what the adapter did. It runs against the mock of Sent with a simulated customer phone, or against your real account.
 - An offline mock of Sent with the v3 shapes, Sent's conversation rules and signed webhooks, and `npm run demo`. `npm run setup:webhook` creates the real webhook, inheritable when you ask, and saves the secret.
-- A Dockerfile for the FAQ bot, docs for each question a developer asks, a manual test plan, limitations and a testing record.
+- A Dockerfile for the FAQ bot, docs for each question a developer asks, a manual test plan and limitations.
 
 ## Deploy
 
@@ -184,11 +183,11 @@ Every folder and every file of `src/` is listed, with what it holds.
 chat-sdk-adapter/
 ├── .github/                                 CI, CodeQL, dependency review, Dependabot
 ├── api/                                     Vercel functions: webhook, health, state
-├── docs/                                    Guides, reference, the testing record
+├── docs/                                    Guides and reference
 │   ├── how-*.md, why-*.md                   Pages that answer one question each
 │   ├── architecture.md, security.md         Which file decides what, the checks
 │   ├── going-live.md, faq.md                Real numbers, common questions
-│   ├── limitations.md, testing-record.md    What it does not do, test results
+│   ├── limitations.md                       What it does not do
 │   ├── manual-test-plan.md                  Steps for a person with a phone
 │   ├── banner*.svg, flow*.svg               README images
 │   ├── demo.gif, social-preview.*           Demo recording, social preview
@@ -203,7 +202,7 @@ chat-sdk-adapter/
 ├── scripts/                                 Offline demo, tools, the README design
 │   ├── mock-sent.ts, demo.ts                Offline stand in for Sent, npm run demo
 │   ├── setup.ts, env-file.ts                Creates the webhook, saves its secret
-│   ├── lint-prose.ts, check-counts.ts       Prose lint, README counts
+│   ├── lint-prose.ts                        Prose lint
 │   ├── make-*.mjs, design.config.json       Draw the README images
 │   └── lib/, fonts/, verify-readme.mjs      Shared code, fonts, README render check
 ├── src/                                     The adapter
@@ -223,24 +222,6 @@ chat-sdk-adapter/
 ├── package.json, tsconfig.json, .env.example  Scripts, compiler settings, settings
 └── README.md                                This file
 ```
-
-## Testing
-
-Run the tests without an account. The browser suite drives the console against the offline demo.
-
-```bash
-npm test                        # unit and integration tests against the mock of Sent
-npm run check                   # typecheck, lint, prose lint, tests, dependency audit
-npx playwright install chromium # once, so that the browser suite has a browser
-npm run e2e                     # Playwright on Chrome against the offline demo
-```
-
-- `npm test`: 486 unit and integration tests pass. They run the real adapter with Chat SDK, the Sent SDK and signed webhooks against the mock of Sent: signature vectors, replay and duplicates, out of order statuses, thread ids, the 24 hour window, templates, STOP, profile headers, error mapping, idempotency, 429 backoff, splitting at 1600 characters with emoji, and E.164, plus guards that fail on a secret, a key or a real number in the tree. They also cover texts that arrive together, including one that is parked just as the handler finishes, a console that another site cannot drive, and the lock on the console of a deployment.
-- Playwright on Chrome: 48 tests pass in CI, at desktop width and at 390 by 844 with touch, with an axe scan of every page and state (no rule switched off), keyboard checks, the error states of the page and checks that a contact's text stays text. Firefox, WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset in CI, with no retries. The whole browser suite also runs on Firefox, and on WebKit with its phone spec on the iPhone 13 profile, each in a job of its own with no retries.
-- Live sessions through Sent with one handset covered an inbound text and the bot's reply, idempotent sends with delivery receipts, STOP and START, WhatsApp as a sender profile through an inheritable webhook, a template through the adapter as a sender profile and as the organization, message history, and forged and replayed webhooks. A deploy to Vercel with a shared Postgres state answered signed, forged, unsigned and duplicate webhooks as expected and served the console.
-- CI: `build`, `e2e (chrome)`, `e2e (firefox)`, `e2e (webkit)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
-
-Every run, date, count, price and duration is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.
 
 ## Security
 
