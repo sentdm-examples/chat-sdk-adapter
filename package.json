@@ -47,18 +47,18 @@
   },
   "dependencies": {
     "@chat-adapter/shared": "^4.49.0",
-    "@sentdm/sentdm": "^0.57.0",
+    "@sentdm/sentdm": "^0.58.0",
     "libphonenumber-js": "^1.13.19"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.12",
     "@chat-adapter/state-memory": "^4.49.0",
     "@chat-adapter/state-pg": "^4.49.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
-    "@vercel/functions": "^4.0.7",
+    "@vercel/functions": "^4.0.8",
     "chat": "^4.49.0",
     "opentype.js": "^2.0.2",
     "tsx": "^4.23.16",
